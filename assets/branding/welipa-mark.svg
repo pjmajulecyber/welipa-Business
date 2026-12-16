@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Welipa placeholder mark: plum rounded square with a white "W" (Figtree Bold glyph outline). -->
+  <!-- Source of truth for every icon. Regenerate PNGs with: node scripts/generate-branding.js -->
+  <rect id="bg" x="0" y="0" width="1024" height="1024" rx="224" fill="#4A1B4F"/>
+  <path id="w" fill="#FFFFFF" transform="translate(220.55 719.12) scale(0.59179 -0.59179)" d="M215 0 8 700H147L289 210L424 700H560L696 217L838 700H977L768 0H624L492 486L358 0Z"/>
+</svg>
