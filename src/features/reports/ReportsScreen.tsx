@@ -20,14 +20,14 @@ const RANGES = { '7d': 7, '30d': 30, '90d': 90 } as const;
 type Range = keyof typeof RANGES;
 
 /** Over 31 days, the chart shows weeks so each column stays readable. */
-function chartSeries(r: Report) {
-  if (r.series.length <= 31) return r.series.map((d) => ({ key: d.date, label: d.date.slice(8), value: d.gross, count: d.count }));
+function chartSeries(r: Report, dayLabel: (k: string) => string) {
+  if (r.series.length <= 31) return r.series.map((d) => ({ key: d.date, label: dayLabel(d.date), value: d.gross, count: d.count }));
   const out: { key: string; label: string; value: string; count: number }[] = [];
   for (let i = 0; i < r.series.length; i += 7) {
     const chunk = r.series.slice(i, i + 7);
     const first = chunk[0];
     if (!first) continue;
-    out.push({ key: first.date, label: first.date.slice(5).replace('-', '/'), value: sum(chunk.map((c) => c.gross)).toFixed(), count: chunk.reduce((a, c) => a + c.count, 0) });
+    out.push({ key: first.date, label: dayLabel(first.date), value: sum(chunk.map((c) => c.gross)).toFixed(), count: chunk.reduce((a, c) => a + c.count, 0) });
   }
   return out;
 }
@@ -136,7 +136,7 @@ export function ReportsScreen() {
           </Reveal>
           <Card style={{ gap: space[3] }}>
             <SectionHeader title={r.series.length > 31 ? t('reports.weekly') : t('reports.daily')} />
-            <ColumnChart label={t('reports.chartA11y')} currency={r.currency} data={chartSeries(r)} highlightLast={false} />
+            <ColumnChart label={t('reports.chartA11y')} currency={r.currency} data={chartSeries(r, (k) => formatDayKey(k, t))} highlightLast={false} />
           </Card>
           {r.byMethod.length ? (
             <Card style={{ gap: space[3] }}>

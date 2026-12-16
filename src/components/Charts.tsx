@@ -48,6 +48,8 @@ export function ColumnChart({ data, currency, height = 168, label, highlightLast
   const barW = Math.max(6, Math.min(28, slot * 0.56));
   const plotH = height - 24;
   const shown = sel ?? (highlightLast ? data.length - 1 : null);
+  // Keep tick labels legible: label every n-th column when columns get narrow (the selected one always).
+  const every = slot > 0 ? Math.max(1, Math.ceil(40 / slot)) : 1;
   const cur = shown !== null ? data[shown] : undefined;
   return (
     <View accessibilityLabel={label} style={{ gap: space[2] }}>
@@ -67,7 +69,7 @@ export function ColumnChart({ data, currency, height = 168, label, highlightLast
       <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height }}>
         {w > 0 ? (
           <>
-            <Svg width={w} height={height} accessible={false}>
+            <Svg width={w} height={height} aria-hidden>
               {[0, 0.5, 1].map((f) => (
                 <Line key={f} x1={axisW} x2={w} y1={plotH - plotH * f + 0.5} y2={plotH - plotH * f + 0.5} stroke={colors.grid} strokeWidth={1} />
               ))}
@@ -91,9 +93,9 @@ export function ColumnChart({ data, currency, height = 168, label, highlightLast
                   accessibilityLabel={`${d.label}: ${formatMoney(d.value, currency)}`}
                   onPress={() => setSel(i)}
                   onHoverIn={() => setSel(i)}
-                  style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
-                  <AppText variant="meta" color={i === shown ? 'ink' : 'muted'} weight={i === shown ? 'semibold' : 'regular'} allowFontScaling={false} style={{ fontSize: 11 }} numberOfLines={1}>
-                    {d.label.split(' ')[0]}
+                  style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', overflow: 'visible' }}>
+                  <AppText variant="meta" color={i === shown ? 'ink' : 'muted'} weight={i === shown ? 'semibold' : 'regular'} allowFontScaling={false} style={{ fontSize: 11, position: 'absolute', bottom: 0, left: '50%', width: 44, marginLeft: -22, textAlign: 'center' }}>
+                    {i === shown || (data.length - 1 - i) % every === 0 ? d.label.split(' ')[0] : ''}
                   </AppText>
                 </Pressable>
               ))}
@@ -178,7 +180,7 @@ export function Sparkline({ values, width = 120, height = 40, color }: { values:
   const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
   const last = pts[pts.length - 1];
   return (
-    <Svg width={width} height={height} accessible={false}>
+    <Svg width={width} height={height} aria-hidden>
       <Path d={`${d}L${width},${height}L0,${height}Z`} fill={color} fillOpacity={0.12} />
       <Path d={d} stroke={color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
       {last ? <Rect x={last[0] - 4} y={last[1] - 4} width={8} height={8} rx={4} fill={color} /> : null}

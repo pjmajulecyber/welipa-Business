@@ -79,8 +79,7 @@ export function ProfileScreen() {
           <SectionHeader title={t('profile.workingAt')} />
           <Card style={{ gap: space[3] }}>
             <AppText color="muted">{t('profile.workingAtHelp')}</AppText>
-            {multiBranch ? <BranchScopePicker value={active.id} onChange={(id) => id && setBranch.mutate(id)} allowAll={false} /> : null}
-            <AppText weight="semibold">{active.branch?.name ?? t('profile.noBranch')}</AppText>
+            {multiBranch ? <BranchScopePicker value={active.id} onChange={(id) => id && setBranch.mutate(id)} allowAll={false} /> : <AppText weight="semibold">{active.branch?.name ?? t('profile.noBranch')}</AppText>}
           </Card>
           {setBranch.isError ? <Banner tone="danger" body={t('errors.UNKNOWN')} /> : null}
         </>

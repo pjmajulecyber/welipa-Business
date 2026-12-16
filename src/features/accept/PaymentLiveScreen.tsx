@@ -13,7 +13,6 @@ import { noBreak } from '@/lib/text';
 import { useTheme } from '@/theme';
 
 import { employeeName, useBranches, useMe, useMerchant } from '../me/hooks';
-import { PaymentStatusBadge } from '../payments/components';
 import { useCancelPayment, usePayment, useRequery } from '../payments/hooks';
 import { channelLabel, customerLabel, methodLabel } from '../payments/names';
 import { canIssueReceipt, shareReceipt } from '../payments/receipt';
@@ -110,7 +109,6 @@ export function PaymentLiveScreen() {
         <AppText variant="display" tabular style={{ fontSize: 40, lineHeight: 50 }}>
           {formatMoney(p.amount, p.currency)}
         </AppText>
-        <PaymentStatusBadge payment={p} />
         <AppText variant="heading" align="center" accessibilityLiveRegion="polite">
           {heading}
         </AppText>

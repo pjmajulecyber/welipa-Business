@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { AppText, Banner, Button, Card, Divider, EmptyState, ErrorState, HeroSurface, IconBadge, ListRow, LoadingRows, MoneyText, Reveal, Screen, SectionHeader, StatTile } from '@/components';
 import { formatDate } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 import { useTheme } from '@/theme';
 
 import { useSettlements, useSettlementSummary } from '../business/hooks';
@@ -52,7 +53,7 @@ export function SettlementsScreen() {
               <StatTile icon="business-outline" tone="success" label={t('settlements.settled30')} value={<MoneyText amount={s.settledLast30} currency={s.currency} variant="subheading" />} caption={t('settlements.settledCaption')} />
             </View>
           </Reveal>
-          {s.onHold !== '0' ? <Banner tone="pending" icon="pause-circle-outline" title={t('settlements.onHoldTitle')} body={t('settlements.onHoldBody', { amount: `${s.currency} ${s.onHold}` })} /> : null}
+          {s.onHold !== '0' ? <Banner tone="pending" icon="pause-circle-outline" title={t('settlements.onHoldTitle')} body={t('settlements.onHoldBody', { amount: formatMoney(s.onHold, s.currency) })} /> : null}
         </>
       )}
       <SectionHeader title={t('settlements.history')} />

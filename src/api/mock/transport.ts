@@ -883,7 +883,8 @@ route('GET', '/dashboard', (ctx) => {
   const pendingP = todays.filter((p) => PENDING_STATUSES.includes(p.status));
   const refundsToday = all.flatMap((p) => p.refunds).filter((r) => r.status === 'COMPLETED' && r.completedAt && businessDayKey(r.completedAt, OFFSET) === todayKey);
   const awaiting = all.filter((p) => isSale(p) && ['UNSETTLED', 'PENDING', 'PROCESSING'].includes(p.settlementStatus));
-  const awaitingNet = awaiting.reduce((a, p) => a.plus(p.net ?? '0').minus(p.refundedAmount), new Decimal(0));
+  // Settlement figures are only for roles that may see settlements; others get zero, not a leak.
+  const awaitingNet = can(e.permissions, 'VIEW_SETTLEMENTS') ? awaiting.reduce((a, p) => a.plus(p.net ?? '0').minus(p.refundedAmount), new Decimal(0)) : new Decimal(0);
   const lastSettled = can(e.permissions, 'VIEW_SETTLEMENTS') ? db.settlements.find((st) => st.status === 'SETTLED') : undefined;
   const inRange = (fromKey: string) => all.filter((p) => isSale(p) && dayOf(p) >= fromKey);
   const week = inRange(addDays(todayKey, -6));
@@ -931,7 +932,10 @@ route('GET', '/reports/sales', (ctx) => {
   const sales = items.filter(isSale);
   const prevFrom = addDays(from, -days.length);
   const prevTo = addDays(from, -1);
-  const prev = scope.filter((p) => isSale(p) && dayOf(p) >= prevFrom && dayOf(p) <= prevTo);
+  // Compare only against a period the records fully cover; a partial period would overstate growth.
+  const earliest = scope.reduce<string | null>((min, p) => (min === null || dayOf(p) < min ? dayOf(p) : min), null);
+  const covered = earliest !== null && earliest <= prevFrom;
+  const prev = covered ? scope.filter((p) => isSale(p) && dayOf(p) >= prevFrom && dayOf(p) <= prevTo) : [];
   const gross = sumAmounts(sales.map((p) => p.amount));
   const fees = sumAmounts(sales.map((p) => p.fee));
   const refunds = sumAmounts(sales.map((p) => p.refundedAmount));

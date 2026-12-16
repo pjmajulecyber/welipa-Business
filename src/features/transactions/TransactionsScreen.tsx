@@ -115,7 +115,7 @@ export function TransactionsScreen() {
 
   return (
     <Screen
-      eyebrow={t('tx.eyebrow')}
+      eyebrow={seesOthers || !perms.loaded ? t('tx.eyebrow') : t('tx.eyebrowOwn')}
       title={t('tx.title')}
       headerRight={<NotificationsBell />}
       onRefresh={() => void q.refetch()}

@@ -10,7 +10,7 @@ export function HeroSurface({ children, style }: { children: ReactNode; style?: 
   const id = useId().replace(/:/g, '');
   return (
     <View style={[{ borderRadius: radius.hero, overflow: 'hidden', backgroundColor: colors.heroBottom }, style]}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" accessible={false}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" aria-hidden>
         <Defs>
           <LinearGradient id={`g${id}`} x1="0" y1="0" x2="0.35" y2="1">
             <Stop offset="0" stopColor={colors.heroTop} />

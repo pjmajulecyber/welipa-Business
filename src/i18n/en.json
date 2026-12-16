@@ -618,7 +618,8 @@
       "SETTLED": "Settled",
       "ON_HOLD": "On hold",
       "FAILED": "Failed"
-    }
+    },
+    "eyebrowOwn": "Your payments"
   },
   "branches": {
     "title": "Branches",

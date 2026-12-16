@@ -39,12 +39,12 @@ export function DevToolsScreen() {
   const actAs = async (id: string) => {
     setCurrent(id);
     await devControl().actAs(id);
-    qc.clear();
+    await qc.resetQueries();
     setMessage(t('dev.actingAs', { name: people.find((p) => p.id === id)?.name ?? id }));
   };
   const reset = async (kind: 'seeded' | 'empty') => {
     await devControl().reset(kind);
-    qc.clear();
+    await qc.resetQueries();
     setMessage(t('dev.resetDone'));
   };
 
