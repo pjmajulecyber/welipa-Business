@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useApi } from '@/api/ApiProvider';
 import type { Payment } from '@/api/schemas';
-import { AppText, Banner, Button, Card, Chip, Divider, EmptyState, ErrorState, Icon, LoadingRows, Reveal, Screen, Segmented, Sheet, TextField } from '@/components';
+import { AppText, Banner, Button, Card, Chip, Divider, EmptyState, ErrorState, Grid, Icon, LoadingRows, Reveal, Screen, Segmented, Sheet, TextField } from '@/components';
 import { businessTime, dayLabel } from '@/lib/dates';
 import { shareCsv, toCsv } from '@/lib/documents';
 import { errorMessage } from '@/lib/errorMessage';
@@ -115,6 +115,7 @@ export function TransactionsScreen() {
 
   return (
     <Screen
+      width="wide"
       eyebrow={seesOthers || !perms.loaded ? t('tx.eyebrow') : t('tx.eyebrowOwn')}
       title={t('tx.title')}
       headerRight={<NotificationsBell />}
@@ -131,14 +132,14 @@ export function TransactionsScreen() {
       />
       <Segmented label={t('tx.period')} value={f.period} onChange={(p) => setF((s) => ({ ...s, period: p }))} options={PERIODS.map((p) => ({ value: p, label: t(`tx.periods.${p}`) }))} />
       {f.period === 'custom' ? (
-        <View style={{ flexDirection: 'row', gap: space[3] }}>
-          <View style={{ flex: 1 }}>
+        <Grid minItemWidth={140} maxColumns={2}>
+          <View key="c1">
             <TextField label={t('tx.from')} placeholder="2026-12-01" value={f.from} onChangeText={(v) => setF((s) => ({ ...s, from: v }))} autoCapitalize="none" maxLength={10} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View key="c2">
             <TextField label={t('tx.to')} placeholder="2026-12-15" value={f.to} onChangeText={(v) => setF((s) => ({ ...s, to: v }))} autoCapitalize="none" maxLength={10} />
           </View>
-        </View>
+        </Grid>
       ) : null}
       {customInvalid && (f.from || f.to) ? <Banner tone="neutral" body={t('tx.customHint')} /> : null}
       <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
@@ -202,14 +203,14 @@ export function TransactionsScreen() {
         onClose={() => setOpen(false)}
         closeLabel={t('common.close')}
         footer={
-          <View style={{ flexDirection: 'row', gap: space[3] }}>
-            <View style={{ flex: 1 }}>
+          <Grid minItemWidth={140} maxColumns={2}>
+            <View key="c1">
               <Button label={t('tx.reset')} variant="secondary" onPress={() => setDraft({ ...DEFAULT_FILTERS, period: f.period, from: f.from, to: f.to })} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View key="c2">
               <Button label={t('tx.apply')} onPress={apply} />
             </View>
-          </View>
+          </Grid>
         }>
         <View style={{ gap: space[5] }}>
           <ChipGroup title={t('tx.status')}>

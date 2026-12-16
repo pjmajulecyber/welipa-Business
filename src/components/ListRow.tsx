@@ -25,13 +25,13 @@ export function ListRow({ leading, title, subtitle, trailing, onPress, accessibi
       {leading}
       <View style={styles.main}>
         <View style={styles.top}>
-          <AppText weight="semibold" numberOfLines={2} style={styles.title}>
+          <AppText weight="semibold" style={styles.title}>
             {title}
           </AppText>
           {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
         </View>
         {typeof subtitle === 'string' ? (
-          <AppText variant="meta" color="muted" numberOfLines={2}>
+          <AppText variant="meta" color="muted">
             {subtitle}
           </AppText>
         ) : (
@@ -64,8 +64,10 @@ export function ListRow({ leading, title, subtitle, trailing, onPress, accessibi
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
-  main: { flex: 1, gap: 2 },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  title: { flex: 1 },
-  trailing: { alignItems: 'flex-end', flexShrink: 0 },
+  main: { flex: 1, minWidth: 0, gap: 2 },
+  // Title and trailing share a line when they fit; otherwise the trailing item (amount, pill)
+  // wraps under the title instead of being squeezed or overflowing.
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 8, rowGap: 4 },
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 96, minWidth: 0 },
+  trailing: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '100%', marginLeft: 'auto' },
 });

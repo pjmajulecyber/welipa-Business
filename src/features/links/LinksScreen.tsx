@@ -24,7 +24,7 @@ export function LinkRow({ link, onPress }: { link: PaymentLink; onPress: () => v
       trailing={<MoneyText amount={link.amount} currency={link.currency} variant="body" weight="bold" />}
       subtitle={
         <View style={{ gap: 6 }}>
-          <AppText variant="meta" color="muted" numberOfLines={1}>
+          <AppText variant="meta" color="muted">
             {[link.customerName, link.status === 'ACTIVE' ? t('links.expires', { when: formatRelative(link.expiresAt, t).replace('ago', '') }) : link.paidAt ? t('links.paidWhen', { when: formatRelative(link.paidAt, t) }) : formatRelative(link.createdAt, t)].filter(Boolean).join(' · ')}
           </AppText>
           <Pill label={t(`links.status.${link.status}`)} tone={LINK_TONE[link.status]} icon={LINK_ICON[link.status]} />

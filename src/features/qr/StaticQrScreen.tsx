@@ -52,11 +52,11 @@ export function StaticQrScreen() {
         <ErrorState body={errorMessage(q.error, t)} onRetry={() => void q.refetch()} />
       ) : q.data ? (
         <Reveal>
-          <View style={{ borderRadius: radius.hero, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}>
-            <View style={{ backgroundColor: colors.heroBottom, padding: space[5], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          <View style={{ borderRadius: radius.hero, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}>
+            <View style={{ backgroundColor: colors.heroTop, borderTopLeftRadius: radius.hero - 1, borderTopRightRadius: radius.hero - 1, padding: space[5], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
               <BrandMark size={40} />
-              <View style={{ flex: 1 }}>
-                <AppText variant="subheading" color="onHero" numberOfLines={2}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AppText variant="subheading" color="onHero">
                   {q.data.merchantName}
                 </AppText>
                 {q.data.tillLabel ? (
@@ -66,7 +66,7 @@ export function StaticQrScreen() {
                 ) : null}
               </View>
             </View>
-            <View style={{ alignItems: 'center', padding: space[6], gap: space[3], backgroundColor: '#FFFFFF' }}>
+            <View style={{ alignItems: 'center', padding: space[6], gap: space[3], backgroundColor: '#FFFFFF', borderBottomLeftRadius: radius.hero - 1, borderBottomRightRadius: radius.hero - 1 }}>
               <QrCode value={q.data.payload} size={248} label={t('qr.a11y', { name: q.data.merchantName })} />
               <AppText variant="heading" align="center" style={{ color: '#17131C' }}>
                 {t('qr.scanToPay')}

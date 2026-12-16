@@ -1,4 +1,4 @@
-import { Text, type TextProps, type TextStyle } from 'react-native';
+import { Platform, Text, type TextProps, type TextStyle } from 'react-native';
 
 import { useTheme, type ColorTokens, type FontWeightName, type TypeVariant } from '@/theme';
 
@@ -12,6 +12,9 @@ export type AppTextProps = TextProps & {
 };
 
 /** All text goes through this so fonts, sizes and colours come from tokens and scale with system font size. */
+/** Web only: marks text that keeps its size whatever the system text size (read by the layout audit). */
+const NO_SCALE = Platform.OS === 'web' ? ({ dataSet: { noscale: '1' } } as object) : {};
+
 export function AppText({ variant = 'body', weight, color = 'ink', tabular, align, style, ...rest }: AppTextProps) {
   const theme = useTheme();
   const isAmount = variant === 'amount' || variant === 'amountLarge';
@@ -25,6 +28,7 @@ export function AppText({ variant = 'body', weight, color = 'ink', tabular, alig
         (tabular || isAmount) && { fontVariant: ['tabular-nums'] },
         style,
       ]}
+      {...(rest.allowFontScaling === false ? NO_SCALE : null)}
       {...rest}
     />
   );

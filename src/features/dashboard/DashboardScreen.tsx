@@ -9,19 +9,20 @@ import {
   AppText,
   Card,
   ColumnChart,
+  DemoBadge,
   Divider,
   EmptyState,
   ErrorState,
+  Grid,
   HeroSurface,
   Icon,
   LoadingRows,
   MoneyText,
   Reveal,
   Screen,
-  SectionHeader,
+  Section,
   ShareBar,
   Skeleton,
-  Sparkline,
   StatTile,
   type IconName,
 } from "@/components";
@@ -60,7 +61,7 @@ function greetingKey(now = Date.now()) {
 export function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { space, colors, radius } = useTheme();
+  const { space, colors, radius, touch, layout } = useTheme();
   const hide = usePrefs((s) => s.hideBalances);
   const toggleHide = usePrefs((s) => s.toggleHideBalances);
   const me = useMe();
@@ -175,23 +176,165 @@ export function DashboardScreen() {
   const actions = allActions.filter((a) => a.show);
 
   const name = me.data?.employee.firstName;
+  const tradingName = merchant.data?.tradingName ?? "";
+  const dateLine = d
+    ? new Intl.DateTimeFormat("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Africa/Nairobi",
+      }).format(new Date(d.asOf))
+    : "";
 
-  return (
-    <Screen
-      eyebrow={merchant.data?.tradingName}
-      title={name ? t(greetingKey(), { name }) : t("tabs.home")}
-      headerRight={<NotificationsBell />}
-      onRefresh={onRefresh}
-      refreshing={refreshing}
-    >
-      {merchant.data ? <KybBanner merchant={merchant.data} /> : null}
+  const money = (amount: string) => (
+    <MoneyText
+      amount={amount}
+      currency={currency}
+      variant="subheading"
+      weight="bold"
+      respectHide
+    />
+  );
+  const tileSkeleton = <Skeleton width={110} height={22} />;
 
+  const metricTiles = [
+    perms.can("VIEW_SETTLEMENTS") ? (
+      <StatTile
+        key="awaiting"
+        icon="hourglass-outline"
+        tone="checking"
+        label={t("dashboard.awaitingSettlement")}
+        value={d ? money(d.awaitingSettlement) : tileSkeleton}
+        caption={t("dashboard.awaitingCaption")}
+        onPress={() => router.push("/settlements")}
+      />
+    ) : null,
+    perms.can("VIEW_SETTLEMENTS") ? (
+      <StatTile
+        key="last"
+        icon="business-outline"
+        tone="success"
+        label={t("dashboard.lastSettlement")}
+        value={
+          d?.lastSettlement ? (
+            money(d.lastSettlement.amount)
+          ) : d ? (
+            <AppText variant="subheading" weight="bold" color="muted">
+              —
+            </AppText>
+          ) : (
+            tileSkeleton
+          )
+        }
+        caption={
+          d?.lastSettlement
+            ? t("dashboard.settledTo", {
+                destination: d.lastSettlement.destination,
+                when: formatRelative(d.lastSettlement.settledAt, t),
+              })
+            : t("dashboard.noSettlementAccess")
+        }
+        onPress={() => router.push("/settlements")}
+      />
+    ) : null,
+    <StatTile
+      key="pending"
+      icon="time-outline"
+      tone="pending"
+      label={t("dashboard.pendingPayments")}
+      value={d ? money(d.today.pendingAmount) : tileSkeleton}
+      caption={
+        d
+          ? t("dashboard.pendingCaption", { count: d.today.pending })
+          : undefined
+      }
+      onPress={
+        perms.seesTransactions
+          ? () =>
+              router.push({
+                pathname: "/transactions",
+                params: { status: "pending", period: "today" },
+              })
+          : undefined
+      }
+    />,
+    <StatTile
+      key="refunds"
+      icon="return-down-back-outline"
+      tone="neutral"
+      label={t("dashboard.refunds")}
+      value={d ? money(d.today.refunds) : tileSkeleton}
+      caption={
+        d
+          ? t("dashboard.refundsCaption", { count: d.today.refundCount })
+          : undefined
+      }
+    />,
+  ].filter(Boolean);
+
+  const header = (
+    <View style={{ gap: space[3] }}>
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}
+      >
+        <View
+          aria-hidden
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: radius.control,
+            backgroundColor: colors.heroTop,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <AppText variant="subheading" weight="bold" color="onHero">
+            {tradingName.slice(0, 1).toUpperCase() || "W"}
+          </AppText>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="subheading" weight="bold">
+            {tradingName || " "}
+          </AppText>
+        </View>
+        <NotificationsBell />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("dashboard.openProfile")}
+          onPress={() => router.navigate("/profile")}
+          style={({ pressed }) => ({
+            width: touch,
+            height: touch,
+            borderRadius: radius.pill,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: pressed ? colors.primarySoft : "transparent",
+          })}
+        >
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: radius.pill,
+              backgroundColor: colors.primarySoft,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <AppText variant="meta" weight="bold" color="primary">
+              {(name ?? "").slice(0, 1).toUpperCase() || "·"}
+            </AppText>
+          </View>
+        </Pressable>
+      </View>
       <View
         style={{
           flexDirection: "row",
+          flexWrap: "wrap",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: space[2],
+          columnGap: space[2],
+          rowGap: space[1],
         }}
       >
         <BranchScopePicker
@@ -199,422 +342,297 @@ export function DashboardScreen() {
           onChange={setScope}
           allowAll={wide}
         />
-        {isCashier ? (
-          <AppText variant="meta" color="muted">
-            {t("dashboard.yourSales")}
+        <DemoBadge />
+      </View>
+    </View>
+  );
+
+  const overview = (
+    <HeroSurface style={{ flexGrow: 1 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "flex-start",
+          gap: space[3],
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+          <AppText variant="meta" weight="semibold" color="onHeroMuted">
+            {isCashier ? t("dashboard.yourSales") : t("dashboard.todaySales")}
           </AppText>
-        ) : null}
+          {d ? (
+            <MoneyText
+              amount={d.today.grossSales}
+              currency={currency}
+              variant="display"
+              color="onHero"
+              respectHide
+            />
+          ) : (
+            <View style={{ height: 40, justifyContent: "center" }}>
+              <View
+                style={{
+                  width: 180,
+                  maxWidth: "100%",
+                  height: 28,
+                  borderRadius: radius.control,
+                  backgroundColor: colors.heroSoft,
+                }}
+              />
+            </View>
+          )}
+          <AppText variant="meta" color="onHeroMuted">
+            {d
+              ? t("dashboard.todayMeta", {
+                  count: d.today.successful,
+                  time: formatRelative(d.asOf, t),
+                })
+              : " "}
+          </AppText>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hide ? t("dashboard.show") : t("dashboard.hide")}
+          onPress={toggleHide}
+          style={({ pressed }) => ({
+            width: touch,
+            height: touch,
+            borderRadius: radius.control,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: pressed ? colors.heroLine : colors.heroSoft,
+          })}
+        >
+          <Icon
+            name={hide ? "eye-off-outline" : "eye-outline"}
+            size={20}
+            color="onHero"
+          />
+        </Pressable>
+      </View>
+      {d ? (
+        <View
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: colors.heroLine,
+            paddingTop: space[4],
+          }}
+        >
+          <Grid minItemWidth={84} maxColumns={3} gap={space[3]}>
+            {(
+              [
+                [t("dashboard.successful"), d.today.successful],
+                [t("dashboard.pending"), d.today.pending],
+                [t("dashboard.failed"), d.today.failed],
+              ] as const
+            ).map(([label, value]) => (
+              <View
+                key={label}
+                style={{ gap: 2 }}
+                accessible
+                accessibilityLabel={`${label}: ${value}`}
+              >
+                <AppText variant="meta" color="onHeroMuted">
+                  {label}
+                </AppText>
+                <AppText variant="heading" weight="bold" color="onHero" tabular>
+                  {value}
+                </AppText>
+              </View>
+            ))}
+          </Grid>
+        </View>
+      ) : null}
+      {perms.can("ACCEPT_PAYMENTS") ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/accept")}
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: space[2],
+            minHeight: touch,
+            paddingHorizontal: space[4],
+            borderRadius: radius.control,
+            backgroundColor: colors.onHero,
+            opacity: pressed ? 0.88 : 1,
+          })}
+        >
+          <Icon name="add-circle" size={22} color="heroTop" />
+          <AppText weight="bold" color="heroTop">
+            {t("actions.accept")}
+          </AppText>
+        </Pressable>
+      ) : null}
+    </HeroSurface>
+  );
+
+  return (
+    <Screen
+      width="wide"
+      header={header}
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+    >
+      {/* 2. Page title and date range */}
+      <View style={{ gap: space[1] }}>
+        <AppText variant="title" accessibilityRole="header">
+          {t("dashboard.overview")}
+        </AppText>
+        <AppText color="muted">
+          {[
+            name ? t(greetingKey(), { name }) : null,
+            dateLine ? t("dashboard.range", { date: dateLine }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </AppText>
       </View>
 
-      {/* Today */}
-      <Reveal>
-        <HeroSurface>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "flex-start",
-              gap: space[3],
-            }}
-          >
-            <View style={{ flex: 1, gap: space[1] }}>
-              <AppText variant="meta" weight="semibold" color="onHeroMuted">
-                {t("dashboard.todaySales")}
-              </AppText>
-              {d ? (
-                <MoneyText
-                  amount={d.today.grossSales}
-                  currency={currency}
-                  variant="display"
-                  color="onHero"
-                  respectHide
-                />
-              ) : (
-                <View style={{ height: 40, justifyContent: "center" }}>
-                  <View
-                    style={{
-                      width: 180,
-                      height: 28,
-                      borderRadius: 8,
-                      backgroundColor: "rgba(255,255,255,0.15)",
-                    }}
-                  />
-                </View>
-              )}
-              <AppText variant="meta" color="onHeroMuted">
-                {d
-                  ? t("dashboard.todayMeta", {
-                      count: d.today.successful,
-                      time: formatRelative(d.asOf, t),
-                    })
-                  : " "}
-              </AppText>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                hide ? t("dashboard.show") : t("dashboard.hide")
-              }
-              onPress={toggleHide}
-              hitSlop={8}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "rgba(255,255,255,0.12)",
-              }}
-            >
-              <Icon
-                name={hide ? "eye-off-outline" : "eye-outline"}
-                size={20}
-                color="onHero"
-              />
-            </Pressable>
-          </View>
-          {d ? (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "flex-end",
-                gap: space[3],
-              }}
-            >
-              <View style={{ flex: 1, flexDirection: "row", gap: space[2] }}>
-                {(
-                  [
-                    [
-                      "checkmark-circle",
-                      t("dashboard.successful"),
-                      d.today.successful,
-                    ],
-                    ["time-outline", t("dashboard.pending"), d.today.pending],
-                    [
-                      "close-circle-outline",
-                      t("dashboard.failed"),
-                      d.today.failed,
-                    ],
-                  ] as const
-                ).map(([icon, label, value]) => (
-                  <View
-                    key={label}
-                    style={{
-                      flex: 1,
-                      paddingVertical: space[2],
-                      paddingHorizontal: space[2],
-                      borderRadius: radius.control,
-                      backgroundColor: "rgba(255,255,255,0.09)",
-                      gap: 2,
-                    }}
-                    accessible
-                    accessibilityLabel={`${label}: ${value}`}
-                  >
-                    <Icon name={icon} size={16} color="onHeroMuted" />
-                    <AppText
-                      variant="subheading"
-                      weight="bold"
-                      color="onHero"
-                      tabular
-                    >
-                      {value}
-                    </AppText>
-                    <AppText
-                      variant="meta"
-                      color="onHeroMuted"
-                      numberOfLines={1}
-                      style={{ fontSize: 12 }}
-                    >
-                      {label}
-                    </AppText>
-                  </View>
-                ))}
-              </View>
-              <View
-                accessible={false}
-                style={{ display: chart.length > 1 ? "flex" : "none" }}
-              >
-                <Sparkline
-                  values={chart.map((c) => c.value)}
-                  width={88}
-                  height={44}
-                  color={colors.heroAccent}
-                />
-              </View>
-            </View>
-          ) : null}
-          {perms.can("ACCEPT_PAYMENTS") ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/accept")}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: space[2],
-                minHeight: 50,
-                borderRadius: radius.control + 2,
-                backgroundColor: colors.onHero,
-                opacity: pressed ? 0.88 : 1,
-              })}
-            >
-              <Icon name="add-circle" size={22} color="heroBottom" />
-              <AppText weight="bold" color="heroBottom">
-                {t("actions.accept")}
-              </AppText>
-            </Pressable>
-          ) : null}
-        </HeroSurface>
-      </Reveal>
-
+      {merchant.data ? <KybBanner merchant={merchant.data} /> : null}
       {dash.isError ? <ErrorState onRetry={() => void dash.refetch()} /> : null}
 
-      {/* Money states: deliberately separate so pending, unsettled and settled are never confused. */}
-      <Reveal index={1}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[3] }}>
-          {perms.can("VIEW_SETTLEMENTS") ? (
-            <>
-              <StatTile
-                icon="hourglass-outline"
-                tone="checking"
-                label={t("dashboard.awaitingSettlement")}
-                value={
-                  d ? (
-                    <MoneyText
-                      amount={d.awaitingSettlement}
-                      currency={currency}
-                      variant="subheading"
-                      weight="bold"
-                      respectHide
-                    />
-                  ) : (
-                    <Skeleton width={110} height={22} />
-                  )
-                }
-                caption={t("dashboard.awaitingCaption")}
-                onPress={
-                  perms.can("VIEW_SETTLEMENTS")
-                    ? () => router.push("/settlements")
-                    : undefined
-                }
-              />
-              <StatTile
-                icon="business-outline"
-                tone="success"
-                label={t("dashboard.lastSettlement")}
-                value={
-                  d?.lastSettlement ? (
-                    <MoneyText
-                      amount={d.lastSettlement.amount}
-                      currency={currency}
-                      variant="subheading"
-                      weight="bold"
-                      respectHide
-                    />
-                  ) : d ? (
-                    <AppText variant="subheading" weight="bold" color="muted">
-                      —
-                    </AppText>
-                  ) : (
-                    <Skeleton width={110} height={22} />
-                  )
-                }
-                caption={
-                  d?.lastSettlement
-                    ? t("dashboard.settledTo", {
-                        destination: d.lastSettlement.destination,
-                        when: formatRelative(d.lastSettlement.settledAt, t),
-                      })
-                    : t("dashboard.noSettlementAccess")
-                }
-                onPress={
-                  perms.can("VIEW_SETTLEMENTS")
-                    ? () => router.push("/settlements")
-                    : undefined
-                }
-              />
-            </>
-          ) : null}
-          <StatTile
-            icon="time-outline"
-            tone="pending"
-            label={t("dashboard.pendingPayments")}
-            value={
-              d ? (
-                <MoneyText
-                  amount={d.today.pendingAmount}
-                  currency={currency}
-                  variant="subheading"
-                  weight="bold"
-                  respectHide
-                />
-              ) : (
-                <Skeleton width={110} height={22} />
-              )
-            }
-            caption={
-              d
-                ? t("dashboard.pendingCaption", { count: d.today.pending })
-                : undefined
-            }
-            onPress={
-              perms.seesTransactions
-                ? () =>
-                    router.push({
-                      pathname: "/transactions",
-                      params: { status: "pending", period: "today" },
-                    })
-                : undefined
-            }
-          />
-          <StatTile
-            icon="return-down-back-outline"
-            tone="neutral"
-            label={t("dashboard.refunds")}
-            value={
-              d ? (
-                <MoneyText
-                  amount={d.today.refunds}
-                  currency={currency}
-                  variant="subheading"
-                  weight="bold"
-                  respectHide
-                />
-              ) : (
-                <Skeleton width={110} height={22} />
-              )
-            }
-            caption={
-              d
-                ? t("dashboard.refundsCaption", { count: d.today.refundCount })
-                : undefined
-            }
-          />
-        </View>
-      </Reveal>
-
-      {actions.length > 0 ? (
-        <Reveal index={2}>
-          <SectionHeader title={t("dashboard.quickActions")} />
-          <View
-            style={{ flexDirection: "row", flexWrap: "wrap", gap: space[3] }}
-          >
-            {actions.slice(0, 6).map((a) => (
-              <ActionTile
-                key={a.label}
-                icon={a.icon}
-                label={a.label}
-                onPress={a.go}
-              />
-            ))}
+      {/* 3 + 4. Primary overview, then money states in an aligned grid (side by side on desktop). */}
+      <Reveal>
+        <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
+          {overview}
+          <View style={{ gap: space[3], flexGrow: 1 }}>
+            <Grid minItemWidth={150} maxColumns={2}>
+              {metricTiles}
+            </Grid>
           </View>
-        </Reveal>
-      ) : null}
-
-      <Reveal index={3}>
-        <SectionHeader
-          title={t("dashboard.salesTrend")}
-          actionLabel={
-            perms.can("VIEW_REPORTS") ? t("dashboard.fullReport") : undefined
-          }
-          onAction={() => router.push("/reports")}
-        />
-        <Card style={{ gap: space[4] }}>
-          {d ? (
-            <>
-              <ColumnChart
-                data={chart}
-                currency={currency}
-                label={t("dashboard.chartA11y")}
-              />
-              <Divider />
-              <View style={{ flexDirection: "row", gap: space[4] }}>
-                {(
-                  [
-                    [t("dashboard.last7"), d.week],
-                    [t("dashboard.last30"), d.month],
-                  ] as const
-                ).map(([label, v]) => (
-                  <View key={label} style={{ flex: 1, gap: 2 }}>
-                    <AppText variant="meta" color="muted">
-                      {label}
-                    </AppText>
-                    <MoneyText
-                      amount={v.gross}
-                      currency={currency}
-                      variant="body"
-                      weight="bold"
-                      respectHide
-                    />
-                    <AppText variant="meta" color="muted">
-                      {t("dashboard.paymentsCount", { count: v.count })}
-                    </AppText>
-                  </View>
-                ))}
-              </View>
-            </>
-          ) : (
-            <LoadingRows rows={2} />
-          )}
-        </Card>
+        </Grid>
       </Reveal>
 
-      {d && d.byMethod.length > 0 ? (
-        <Reveal index={4}>
-          <SectionHeader title={t("dashboard.byMethod")} />
-          <Card>
-            <ShareBar
-              currency={currency}
-              label={t("dashboard.byMethodA11y")}
-              items={d.byMethod.map((m) => ({
-                key: m.key,
-                label: methodLabel(m.key, t),
-                value: m.gross,
-                count: m.count,
-              }))}
-            />
-          </Card>
+      {/* 5. Quick payment actions */}
+      {actions.length > 0 ? (
+        <Reveal index={1}>
+          <Section title={t("dashboard.quickActions")}>
+            <Grid minItemWidth={150} maxColumns={6}>
+              {actions.slice(0, 6).map((a) => (
+                <ActionTile
+                  key={a.label}
+                  icon={a.icon}
+                  label={a.label}
+                  onPress={a.go}
+                />
+              ))}
+            </Grid>
+          </Section>
         </Reveal>
       ) : null}
 
+      {/* 6. Sales analytics */}
+      <Reveal index={2}>
+        <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
+          <Section
+            title={t("dashboard.salesTrend")}
+            actionLabel={
+              perms.can("VIEW_REPORTS") ? t("dashboard.fullReport") : undefined
+            }
+            onAction={() => router.push("/reports")}
+          >
+            <Card style={{ gap: space[4], flexGrow: 1 }}>
+              {d ? (
+                <>
+                  <ColumnChart
+                    data={chart}
+                    currency={currency}
+                    label={t("dashboard.chartA11y")}
+                  />
+                  <Divider />
+                  <Grid minItemWidth={120} maxColumns={2} gap={space[4]}>
+                    {(
+                      [
+                        [t("dashboard.last7"), d.week],
+                        [t("dashboard.last30"), d.month],
+                      ] as const
+                    ).map(([label, v]) => (
+                      <View key={label} style={{ gap: 2 }}>
+                        <AppText variant="meta" color="muted">
+                          {label}
+                        </AppText>
+                        <MoneyText
+                          amount={v.gross}
+                          currency={currency}
+                          variant="body"
+                          weight="bold"
+                          respectHide
+                        />
+                        <AppText variant="meta" color="muted">
+                          {t("dashboard.paymentsCount", { count: v.count })}
+                        </AppText>
+                      </View>
+                    ))}
+                  </Grid>
+                </>
+              ) : (
+                <LoadingRows rows={2} />
+              )}
+            </Card>
+          </Section>
+          {d && d.byMethod.length > 0 ? (
+            <Section title={t("dashboard.byMethod")}>
+              <Card style={{ flexGrow: 1 }}>
+                <ShareBar
+                  currency={currency}
+                  label={t("dashboard.byMethodA11y")}
+                  items={d.byMethod.map((m) => ({
+                    key: m.key,
+                    label: methodLabel(m.key, t),
+                    value: m.gross,
+                    count: m.count,
+                  }))}
+                />
+              </Card>
+            </Section>
+          ) : null}
+        </Grid>
+      </Reveal>
+
+      {/* 7. Recent transactions */}
       {perms.seesTransactions ? (
-        <Reveal index={5}>
-          <SectionHeader
+        <Reveal index={3}>
+          <Section
             title={t("dashboard.recent")}
             actionLabel={t("common.seeAll")}
             onAction={() => router.push("/transactions")}
-          />
-          <Card padded={false}>
-            {recent.isPending ? (
-              <LoadingRows rows={3} />
-            ) : recent.isError ? (
-              <ErrorState onRetry={() => void recent.refetch()} />
-            ) : (recent.data?.items.length ?? 0) === 0 ? (
-              <EmptyState
-                icon="receipt-outline"
-                title={t("dashboard.noRecent")}
-                body={t("dashboard.noRecentBody")}
-              />
-            ) : (
-              recent.data?.items.map((p, i) => (
-                <View key={p.id}>
-                  {i > 0 ? <Divider inset={space[4]} /> : null}
-                  <PaymentRow
-                    payment={p}
-                    branchName={
-                      effectiveScope
-                        ? undefined
-                        : branches.byId.get(p.branchId)?.name
-                    }
-                    cashierName={
-                      employeeName(employees.byId.get(p.cashierId)) || undefined
-                    }
-                    onPress={() => router.push(`/transactions/${p.id}`)}
-                    showDay
-                  />
-                </View>
-              ))
-            )}
-          </Card>
+          >
+            <Card padded={false}>
+              {recent.isPending ? (
+                <LoadingRows rows={3} />
+              ) : recent.isError ? (
+                <ErrorState onRetry={() => void recent.refetch()} />
+              ) : (recent.data?.items.length ?? 0) === 0 ? (
+                <EmptyState
+                  icon="receipt-outline"
+                  title={t("dashboard.noRecent")}
+                  body={t("dashboard.noRecentBody")}
+                />
+              ) : (
+                recent.data?.items.map((p, i) => (
+                  <View key={p.id}>
+                    {i > 0 ? <Divider inset={space[4]} /> : null}
+                    <PaymentRow
+                      payment={p}
+                      branchName={
+                        effectiveScope
+                          ? undefined
+                          : branches.byId.get(p.branchId)?.name
+                      }
+                      cashierName={
+                        employeeName(employees.byId.get(p.cashierId)) ||
+                        undefined
+                      }
+                      onPress={() => router.push(`/transactions/${p.id}`)}
+                      showDay
+                    />
+                  </View>
+                ))
+              )}
+            </Card>
+          </Section>
         </Reveal>
       ) : null}
       {d ? (

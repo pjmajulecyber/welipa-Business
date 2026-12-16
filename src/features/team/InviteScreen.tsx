@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { Role } from '@/api/schemas';
-import { AppText, Banner, Button, Chip, ChoiceList, Screen, TextField } from '@/components';
+import { AppText, Banner, Button, Chip, ChoiceList, Grid, Screen, TextField } from '@/components';
 import { BUSINESS_WIDE_ROLES } from '@/domain/roles';
 import { errorMessage } from '@/lib/errorMessage';
 import { normalizePhone } from '@/lib/phone';
@@ -50,14 +50,14 @@ export function InviteScreen() {
 
   return (
     <Screen title={t('team.invite')} back footer={<Button label={t('team.sendInvite')} icon="paper-plane-outline" loading={invite.isPending} onPress={() => void submit()} />}>
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <View style={{ flex: 1 }}>
+      <Grid minItemWidth={140} maxColumns={2}>
+        <View key="c1">
           <TextField label={t('team.firstName')} value={first} onChangeText={setFirst} autoComplete="given-name" error={touched ? errors.first : null} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View key="c2">
           <TextField label={t('team.lastName')} value={last} onChangeText={setLast} autoComplete="family-name" error={touched ? errors.last : null} />
         </View>
-      </View>
+      </Grid>
       <TextField label={t('team.phone')} prefix={<AppText color="muted">+254</AppText>} keyboardType="phone-pad" value={phone} onChangeText={setPhone} error={touched ? errors.phone : null} helper={t('team.phoneHelper')} />
       <TextField label={t('team.email')} keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} error={touched ? errors.email : null} />
       <ChoiceList label={t('team.role')} value={role} onChange={setRole} choices={roles.map((r) => ({ value: r, label: t(`roles.${r}`), description: t(`roles.desc.${r}`) }))} />

@@ -109,7 +109,7 @@ export function AcceptScreen() {
         {formatMoney(amount, currency)}
       </AppText>
       {note && step !== 'amount' ? (
-        <AppText variant="meta" color="muted" numberOfLines={1}>
+        <AppText variant="meta" color="muted">
           {note}
         </AppText>
       ) : null}

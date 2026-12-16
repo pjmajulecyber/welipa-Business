@@ -47,7 +47,7 @@ export function PaymentRow({ payment, branchName, cashierName, onPress, showDay 
       }
       subtitle={
         <View style={{ gap: 6 }}>
-          <AppText variant="meta" color="muted" numberOfLines={1}>
+          <AppText variant="meta" color="muted">
             {meta}
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

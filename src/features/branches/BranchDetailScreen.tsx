@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { useApi } from '@/api/ApiProvider';
-import { AppText, Button, Card, DetailRow, Divider, ErrorState, HeroSurface, IconBadge, ListRow, LoadingRows, MoneyText, Pill, Reveal, Screen, SectionHeader, StatTile } from '@/components';
+import { AppText, Button, Card, DetailRow, Divider, ErrorState, Grid, HeroSurface, IconBadge, ListRow, LoadingRows, MoneyText, Pill, Reveal, Screen, SectionHeader, StatTile } from '@/components';
 import { useTheme } from '@/theme';
 
 import { useBranch } from '../business/hooks';
@@ -48,10 +48,10 @@ export function BranchDetailScreen() {
         </HeroSurface>
       </Reveal>
       {d ? (
-        <View style={{ flexDirection: 'row', gap: space[3] }}>
+        <Grid minItemWidth={150} maxColumns={2}>
           <StatTile icon="calendar-outline" tone="primary" label={t('dashboard.week')} value={<MoneyText amount={d.week.gross} currency={d.currency} variant="subheading" />} caption={t('dashboard.txCount', { count: d.week.count })} />
           <StatTile icon="calendar" tone="primary" label={t('dashboard.month')} value={<MoneyText amount={d.month.gross} currency={d.currency} variant="subheading" />} caption={t('dashboard.txCount', { count: d.month.count })} />
-        </View>
+        </Grid>
       ) : null}
       <Card style={{ gap: space[1] }}>
         <DetailRow label={t('branches.status')}>
@@ -63,14 +63,14 @@ export function BranchDetailScreen() {
         <DetailRow label={t('branches.till')} value={b.tillLabel ?? t('branches.tillPending')} />
         <DetailRow label={t('branches.methods')} value={b.enabledMethods.map((m) => methodLabel(m, t)).join(', ') || t('branches.noMethods')} />
       </Card>
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <View style={{ flex: 1 }}>
+      <Grid minItemWidth={140} maxColumns={2}>
+        <View key="c1">
           <Button label={t('branches.viewTx')} icon="receipt-outline" variant="secondary" onPress={() => router.push('/transactions')} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View key="c2">
           <Button label={t('business.counterQr')} icon="qr-code-outline" variant="secondary" onPress={() => router.push('/qr')} />
         </View>
-      </View>
+      </Grid>
       {perms.can('MANAGE_TEAM') ? (
         <>
           <SectionHeader title={t('branches.team', { count: team.length })} />

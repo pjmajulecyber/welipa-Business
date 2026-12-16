@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Share, View } from 'react-native';
 
-import { AppText, Banner, Button, Card, ConfirmDialog, DetailRow, Divider, ErrorState, HeroSurface, LoadingRows, MoneyText, Pill, Reveal, Screen, SectionHeader } from '@/components';
+import { AppText, Banner, Button, Card, ConfirmDialog, DetailRow, Divider, ErrorState, Grid, HeroSurface, LoadingRows, MoneyText, Pill, Reveal, Screen, SectionHeader } from '@/components';
 import { DEV_TOOLS_ENABLED } from '@/dev/flags';
 import { devControl } from '@/dev/mockBridge';
 import { formatDate, formatRelative } from '@/lib/dates';
@@ -65,7 +65,7 @@ export function LinkDetailScreen() {
         <HeroSurface>
           <View style={{ gap: space[2] }}>
             <Pill label={t(`links.status.${link.status}`)} tone={LINK_TONE[link.status]} icon={LINK_ICON[link.status]} />
-            <AppText variant="meta" color="onHeroMuted" numberOfLines={2}>
+            <AppText variant="meta" color="onHeroMuted">
               {link.description}
             </AppText>
             <MoneyText amount={link.amount} currency={link.currency} variant="display" color="onHero" />
@@ -84,17 +84,17 @@ export function LinkDetailScreen() {
             <AppText variant="meta" color="muted">
               {t('links.url')}
             </AppText>
-            <AppText weight="semibold" selectable numberOfLines={2}>
+            <AppText weight="semibold" selectable>
               {link.url}
             </AppText>
-            <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
-              <View style={{ flex: 1, minWidth: 140 }}>
+            <Grid minItemWidth={150} maxColumns={2} gap={space[2]}>
+              <View key="wa">
                 <Button label={t('links.whatsapp')} icon="logo-whatsapp" onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`)} />
               </View>
-              <View style={{ flex: 1, minWidth: 140 }}>
+              <View key="copy">
                 <Button label={copied ? t('links.copied') : t('links.copy')} icon={copied ? 'checkmark' : 'copy-outline'} variant="secondary" onPress={() => void copy()} />
               </View>
-            </View>
+            </Grid>
             <Button label={t('links.shareOther')} icon="share-outline" variant="ghost" onPress={() => void Share.share({ message })} />
           </Card>
         </Reveal>

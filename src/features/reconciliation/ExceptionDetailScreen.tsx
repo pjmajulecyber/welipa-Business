@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { ReconActionRequest, ReconException, ResolutionCode } from '@/api/schemas';
-import { AppText, Banner, Button, Card, ChoiceList, DetailRow, ErrorState, LoadingRows, Reveal, Screen, SectionHeader, Sheet, TextField } from '@/components';
+import { AppText, Banner, Button, Card, ChoiceList, DetailRow, ErrorState, Grid, LoadingRows, Reveal, Screen, SectionHeader, Sheet, TextField } from '@/components';
 import { businessTime, dayLabel } from '@/lib/dates';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney } from '@/lib/money';
@@ -21,9 +21,9 @@ type Side = NonNullable<ReconException['welipaRecord']>;
 
 function RecordSide({ title, side, currency }: { title: string; side: Side | null; currency: string }) {
   const { t } = useTranslation();
-  const { space, colors } = useTheme();
+  const { space, colors, radius } = useTheme();
   return (
-    <View style={{ flex: 1, minWidth: 220, gap: space[1], padding: space[4], borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}>
+    <View style={{ flexGrow: 1, gap: space[1], padding: space[4], borderRadius: radius.surface, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}>
       <AppText variant="meta" color="muted" weight="semibold">
         {title}
       </AppText>
@@ -103,10 +103,10 @@ export function ExceptionDetailScreen() {
       </Reveal>
       <Banner tone="info" icon="lock-closed-outline" body={t('recon.auditNote')} />
       <SectionHeader title={t('recon.comparison')} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
-        <RecordSide currency={x.currency} title={t('recon.welipaSide')} side={x.welipaRecord} />
-        <RecordSide currency={x.currency} title={x.externalRecord ? t(`recon.side.${x.externalRecord.source}`) : t('recon.externalSide')} side={x.externalRecord} />
-      </View>
+      <Grid minItemWidth={240} maxColumns={2}>
+        <RecordSide key="welipa" currency={x.currency} title={t('recon.welipaSide')} side={x.welipaRecord} />
+        <RecordSide key="external" currency={x.currency} title={x.externalRecord ? t(`recon.side.${x.externalRecord.source}`) : t('recon.externalSide')} side={x.externalRecord} />
+      </Grid>
       <Card style={{ gap: space[1] }}>
         {x.difference ? <DetailRow label={t('recon.difference')} value={formatMoney(x.difference, x.currency, { signed: true })} emphasis /> : null}
         {x.branchId ? <DetailRow label={t('detail.branch')} value={branches.byId.get(x.branchId)?.name ?? '—'} /> : null}

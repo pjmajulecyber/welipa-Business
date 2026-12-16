@@ -26,7 +26,7 @@ export function BranchesScreen() {
   const sales = new Map((report.data?.byBranch ?? []).map((b) => [b.key, b]));
 
   return (
-    <Screen title={t('branches.title')} back onRefresh={() => void branches.refetch()} footer={perms.can('MANAGE_BRANCHES') ? <Button label={t('branches.add')} icon="add" onPress={() => router.push('/branches/new')} /> : undefined}>
+    <Screen width="wide" title={t('branches.title')} back onRefresh={() => void branches.refetch()} footer={perms.can('MANAGE_BRANCHES') ? <Button label={t('branches.add')} icon="add" onPress={() => router.push('/branches/new')} /> : undefined}>
       {report.data && report.data.byBranch.length > 1 ? (
         <Reveal>
           <Card style={{ gap: space[3] }}>
@@ -73,7 +73,7 @@ export function BranchesScreen() {
 
 function ListMeta({ text }: { text: string }) {
   return (
-    <AppText variant="meta" color="muted" numberOfLines={2}>
+    <AppText variant="meta" color="muted">
       {text}
     </AppText>
   );

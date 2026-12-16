@@ -15,7 +15,7 @@ export function DemoBadge() {
     <View
       accessible
       accessibilityLabel={t('common.demoDataA11y')}
-      style={{ borderWidth: 1, borderColor: colors.pending, borderStyle: 'dashed', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
+      style={{ borderWidth: 1, borderColor: colors.pending, borderStyle: 'dashed', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, maxWidth: '100%' }}>
       <AppText variant="meta" weight="semibold" color="pending">
         {t('common.demoData')}
       </AppText>

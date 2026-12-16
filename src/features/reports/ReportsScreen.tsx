@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { Report } from '@/api/schemas';
-import { AppText, Banner, Button, Card, ColumnChart, ErrorState, HeroSurface, LoadingRows, MoneyText, Pill, RankBars, Reveal, Screen, SectionHeader, Segmented, ShareBar, StatTile } from '@/components';
+import { AppText, Banner, Button, Card, ColumnChart, ErrorState, Grid, HeroSurface, LoadingRows, MoneyText, Pill, RankBars, Reveal, Screen, Section, Segmented, ShareBar, StatTile } from '@/components';
 import { addDays, businessDayKey, formatDayKey } from '@/lib/dates';
 import { documentHtml, shareCsv, sharePdf, toCsv } from '@/lib/documents';
 import { errorMessage } from '@/lib/errorMessage';
@@ -34,7 +34,7 @@ function chartSeries(r: Report, dayLabel: (k: string) => string) {
 
 export function ReportsScreen() {
   const { t } = useTranslation();
-  const { space } = useTheme();
+  const { space, layout } = useTheme();
   const market = useMarket();
   const merchant = useMerchant();
   const perms = usePermissions();
@@ -102,7 +102,7 @@ export function ReportsScreen() {
   };
 
   return (
-    <Screen title={t('reports.title')} back onRefresh={() => void q.refetch()}>
+    <Screen title={t('reports.title')} back width="wide" onRefresh={() => void q.refetch()}>
       <Segmented label={t('reports.range')} value={range} onChange={setRange} options={(Object.keys(RANGES) as Range[]).map((k) => ({ value: k, label: t(`reports.ranges.${k}`) }))} />
       <BranchScopePicker value={branchId} onChange={setBranchId} allowAll={perms.can('VIEW_ALL_TRANSACTIONS')} />
       {q.isPending ? (
@@ -110,7 +110,7 @@ export function ReportsScreen() {
       ) : q.isError || !r ? (
         <ErrorState body={errorMessage(q.error, t)} onRetry={() => void q.refetch()} />
       ) : (
-        <View style={{ gap: space[4], opacity: q.isPlaceholderData ? 0.6 : 1 }}>
+        <View style={{ gap: layout.sectionGap, opacity: q.isPlaceholderData ? 0.6 : 1 }}>
           <Reveal>
             <HeroSurface>
               <View style={{ gap: space[2] }}>
@@ -128,51 +128,54 @@ export function ReportsScreen() {
             </HeroSurface>
           </Reveal>
           <Reveal index={1}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+            <Grid minItemWidth={180} maxColumns={3}>
               <StatTile icon="wallet-outline" tone="success" label={t('reports.net')} value={<MoneyText amount={r.totals.net} currency={r.currency} variant="subheading" />} caption={t('reports.netCaption')} />
               <StatTile icon="pricetag-outline" tone="neutral" label={t('reports.fees')} value={<MoneyText amount={r.totals.fees} currency={r.currency} variant="subheading" />} />
               <StatTile icon="return-down-back-outline" tone="pending" label={t('reports.refunds')} value={<MoneyText amount={r.refunds.amount} currency={r.currency} variant="subheading" />} caption={t('reports.refundCount', { count: r.refunds.count })} />
-            </View>
+            </Grid>
           </Reveal>
-          <Card style={{ gap: space[3] }}>
-            <SectionHeader title={r.series.length > 31 ? t('reports.weekly') : t('reports.daily')} />
-            <ColumnChart label={t('reports.chartA11y')} currency={r.currency} data={chartSeries(r, (k) => formatDayKey(k, t))} highlightLast={false} />
-          </Card>
-          {r.byMethod.length ? (
-            <Card style={{ gap: space[3] }}>
-              <SectionHeader title={t('reports.byMethod')} />
-              <ShareBar label={t('reports.byMethod')} currency={r.currency} items={r.byMethod.map((b) => ({ key: b.key, label: methodLabel(b.key, t), value: b.gross, count: b.count }))} />
+          <Section title={r.series.length > 31 ? t('reports.weekly') : t('reports.daily')}>
+            <Card>
+              <ColumnChart label={t('reports.chartA11y')} currency={r.currency} data={chartSeries(r, (k) => formatDayKey(k, t))} highlightLast={false} />
             </Card>
-          ) : null}
-          {!branchId && r.byBranch.length > 1 ? (
-            <Card style={{ gap: space[3] }}>
-              <SectionHeader title={t('reports.byBranch')} />
-              <RankBars label={t('reports.byBranch')} currency={r.currency} items={r.byBranch.map((b) => ({ key: b.key, label: b.label, value: b.gross, count: b.count }))} />
-            </Card>
-          ) : null}
-          {r.byCashier.length ? (
-            <Card style={{ gap: space[3] }}>
-              <SectionHeader title={t('reports.byCashier')} />
-              <RankBars label={t('reports.byCashier')} currency={r.currency} items={r.byCashier.map((b) => ({ key: b.key, label: b.label, value: b.gross, count: b.count }))} />
-            </Card>
-          ) : null}
-          {r.byProvider.length ? (
-            <Card style={{ gap: space[3] }}>
-              <SectionHeader title={t('reports.byProvider')} />
-              <RankBars label={t('reports.byProvider')} currency={r.currency} items={r.byProvider.map((b) => ({ key: b.key, label: b.label, value: b.gross, count: b.count }))} />
-            </Card>
-          ) : null}
+          </Section>
+          <Grid minItemWidth={400} maxColumns={2} gap={layout.sectionGap}>
+            {r.byMethod.length ? (
+              <Section key="reports.byMethod" title={t('reports.byMethod')}>
+                <Card style={{ flexGrow: 1 }}>
+                  <ShareBar label={t('reports.byMethod')} currency={r.currency} items={r.byMethod.map((b) => ({ key: b.key, label: methodLabel(b.key, t), value: b.gross, count: b.count }))} />
+                </Card>
+              </Section>
+            ) : null}
+            {!branchId && r.byBranch.length > 1 ? (
+              <Section key="reports.byBranch" title={t('reports.byBranch')}>
+                <Card style={{ flexGrow: 1 }}>
+                  <RankBars label={t('reports.byBranch')} currency={r.currency} items={r.byBranch.map((b) => ({ key: b.key, label: b.label, value: b.gross, count: b.count }))} />
+                </Card>
+              </Section>
+            ) : null}
+            {r.byCashier.length ? (
+              <Section key="reports.byCashier" title={t('reports.byCashier')}>
+                <Card style={{ flexGrow: 1 }}>
+                  <RankBars label={t('reports.byCashier')} currency={r.currency} items={r.byCashier.map((b) => ({ key: b.key, label: b.label, value: b.gross, count: b.count }))} />
+                </Card>
+              </Section>
+            ) : null}
+            {r.byProvider.length ? (
+              <Section key="reports.byProvider" title={t('reports.byProvider')}>
+                <Card style={{ flexGrow: 1 }}>
+                  <RankBars label={t('reports.byProvider')} currency={r.currency} items={r.byProvider.map((b) => ({ key: b.key, label: b.label, value: b.gross, count: b.count }))} />
+                </Card>
+              </Section>
+            ) : null}
+          </Grid>
           <AppText variant="meta" color="muted">
             {t('reports.basis')}
           </AppText>
-          <View style={{ flexDirection: 'row', gap: space[3] }}>
-            <View style={{ flex: 1 }}>
-              <Button label={t('reports.csv')} icon="grid-outline" variant="secondary" onPress={() => void exportCsv()} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button label={t('reports.pdf')} icon="document-text-outline" variant="secondary" onPress={() => void exportPdf()} />
-            </View>
-          </View>
+          <Grid minItemWidth={200} maxColumns={2}>
+            <Button key="csv" label={t('reports.csv')} icon="grid-outline" variant="secondary" onPress={() => void exportCsv()} />
+            <Button key="pdf" label={t('reports.pdf')} icon="document-text-outline" variant="secondary" onPress={() => void exportPdf()} />
+          </Grid>
           {err ? <Banner tone="danger" body={err} /> : null}
         </View>
       )}

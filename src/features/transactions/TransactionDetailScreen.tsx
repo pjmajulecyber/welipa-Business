@@ -87,7 +87,7 @@ export function TransactionDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
               <IconBadge icon={METHOD_ICON[p.method]} tone="primary" />
               <View style={{ flex: 1 }}>
-                <AppText color="onHero" weight="semibold" numberOfLines={1}>
+                <AppText color="onHero" weight="semibold">
                   {customerLabel(p, t)}
                 </AppText>
                 <AppText variant="meta" color="onHeroMuted">

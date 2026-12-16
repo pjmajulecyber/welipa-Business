@@ -18,12 +18,12 @@ export const TONES: Record<Tone, { fg: keyof ColorTokens; bg: keyof ColorTokens 
   neutral: { fg: 'muted', bg: 'surfaceAlt' },
 };
 
-/** Rounded tinted square holding an icon. */
+/** Tinted square holding an icon (corner radius scales with the shared radius). */
 export function IconBadge({ icon, tone = 'primary', size = 40 }: { icon: IconName; tone?: Tone; size?: number }) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const t = TONES[tone];
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: colors[t.bg], alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: radius.control * (size / 40), backgroundColor: colors[t.bg], alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={size * 0.5} color={t.fg} />
     </View>
   );
@@ -32,28 +32,32 @@ export function IconBadge({ icon, tone = 'primary', size = 40 }: { icon: IconNam
 /**
  * A labelled figure with an icon and an explanatory caption. The caption states what the money
  * is (e.g. "Not in your bank yet"), so different money states are never confused.
+ * Place inside a `Grid`: the tile fills its cell and matches the height of its row.
  */
 export function StatTile({ icon, tone, label, value, caption, onPress, accessibilityLabel }: { icon: IconName; tone: Tone; label: string; value: ReactNode; caption?: string; onPress?: () => void; accessibilityLabel?: string }) {
   const { colors, radius, space } = useTheme();
   const body = (
-    <View style={{ gap: space[3], padding: space[4], flex: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-        <IconBadge icon={icon} tone={tone} size={32} />
-        <AppText variant="meta" weight="semibold" color="muted" style={{ flex: 1 }} numberOfLines={2}>
+    <View style={{ gap: space[3], padding: space[4], flexGrow: 1 }}>
+      <View style={{ gap: space[2] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <IconBadge icon={icon} tone={tone} size={28} />
+          {onPress ? <Icon name="chevron-forward" size={16} color="muted" /> : null}
+        </View>
+        <AppText variant="meta" weight="semibold" color="muted">
           {label}
         </AppText>
       </View>
       <View style={{ gap: 2 }}>
         {value}
         {caption ? (
-          <AppText variant="meta" color="muted" numberOfLines={2}>
+          <AppText variant="meta" color="muted">
             {caption}
           </AppText>
         ) : null}
       </View>
     </View>
   );
-  const shell = { flex: 1, minWidth: 150, backgroundColor: colors.surface, borderRadius: radius.surface, borderWidth: 1, borderColor: colors.line } as const;
+  const shell = { flexGrow: 1, backgroundColor: colors.surface, borderRadius: radius.surface, borderWidth: 1, borderColor: colors.line } as const;
   if (!onPress) return <View style={shell} accessible accessibilityLabel={accessibilityLabel}>{body}</View>;
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={shell}>
@@ -62,9 +66,9 @@ export function StatTile({ icon, tone, label, value, caption, onPress, accessibi
   );
 }
 
-/** Square-ish quick action used in grids. */
+/** Quick action: icon and label in one row. Place inside a `Grid`; it fills its cell. */
 export function ActionTile({ icon, label, onPress, tone = 'primary', disabled, hint }: { icon: IconName; label: string; onPress: () => void; tone?: Tone; disabled?: boolean; hint?: string }) {
-  const { colors, radius, space } = useTheme();
+  const { colors, radius, space, touch } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -73,9 +77,9 @@ export function ActionTile({ icon, label, onPress, tone = 'primary', disabled, h
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={{ flexBasis: '30%', flexGrow: 1, minHeight: 96, backgroundColor: colors.surface, borderRadius: radius.surface, borderWidth: 1, borderColor: colors.line, padding: space[3], gap: space[2], justifyContent: 'space-between' }}>
+      style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'center', minHeight: touch + 16, backgroundColor: colors.surface, borderRadius: radius.surface, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space[3], paddingVertical: space[3], gap: space[3], opacity: disabled ? 0.5 : 1 }}>
       <IconBadge icon={icon} tone={tone} size={36} />
-      <AppText variant="meta" weight="semibold" numberOfLines={2}>
+      <AppText variant="meta" weight="semibold" style={{ flex: 1, minWidth: 0 }}>
         {label}
       </AppText>
     </PressableScale>
@@ -87,9 +91,9 @@ export function Pill({ label, tone = 'neutral', icon }: { label: string; tone?: 
   const { colors, radius } = useTheme();
   const t = TONES[tone];
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors[t.bg], alignSelf: 'flex-start' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors[t.bg], alignSelf: 'flex-start', maxWidth: '100%' }}>
       {icon ? <Icon name={icon} size={14} color={t.fg} /> : null}
-      <AppText variant="meta" weight="semibold" color={t.fg}>
+      <AppText variant="meta" weight="semibold" color={t.fg} style={{ flexShrink: 1 }}>
         {label}
       </AppText>
     </View>

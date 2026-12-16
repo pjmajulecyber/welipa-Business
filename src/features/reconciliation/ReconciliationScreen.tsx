@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { ReconException } from '@/api/schemas';
-import { AppText, Card, Divider, EmptyState, ErrorState, HeroSurface, IconBadge, ListRow, LoadingRows, MoneyText, Pill, Reveal, Screen, SectionHeader, Segmented, StatTile } from '@/components';
+import { AppText, Card, Divider, EmptyState, ErrorState, Grid, HeroSurface, IconBadge, ListRow, LoadingRows, MoneyText, Pill, Reveal, Screen, SectionHeader, Segmented, StatTile } from '@/components';
 import type { Tone } from '@/components/Tiles';
 import { formatRelative } from '@/lib/dates';
 import { useTheme } from '@/theme';
@@ -30,6 +30,7 @@ export function ReconciliationScreen() {
 
   return (
     <Screen
+      width="wide"
       title={t('recon.title')}
       back
       onRefresh={() => {
@@ -58,11 +59,11 @@ export function ReconciliationScreen() {
             </HeroSurface>
           </Reveal>
           <Reveal index={1}>
-            <View style={{ flexDirection: 'row', gap: space[3] }}>
+            <Grid minItemWidth={150} maxColumns={3}>
               <StatTile icon="alert-circle-outline" tone="danger" label={t('recon.status.OPEN')} value={<AppText variant="subheading">{s.open}</AppText>} onPress={() => setStatus('OPEN')} />
               <StatTile icon="search-outline" tone="pending" label={t('recon.status.INVESTIGATING')} value={<AppText variant="subheading">{s.investigating}</AppText>} onPress={() => setStatus('INVESTIGATING')} />
               <StatTile icon="checkmark-circle" tone="success" label={t('recon.status.RESOLVED')} value={<AppText variant="subheading">{s.resolved}</AppText>} onPress={() => setStatus('RESOLVED')} />
-            </View>
+            </Grid>
           </Reveal>
           <SectionHeader title={t('recon.sources')} />
           <Card style={{ gap: space[3] }}>
@@ -100,7 +101,7 @@ export function ReconciliationScreen() {
                 onPress={() => router.push(`/reconciliation/${x.id}`)}
                 trailing={x.difference ? <MoneyText amount={x.difference} currency={x.currency} variant="body" weight="bold" signed /> : undefined}
                 subtitle={
-                  <AppText variant="meta" color="muted" numberOfLines={2}>
+                  <AppText variant="meta" color="muted">
                     {`${x.summary} · ${formatRelative(x.detectedAt, t)}`}
                   </AppText>
                 }

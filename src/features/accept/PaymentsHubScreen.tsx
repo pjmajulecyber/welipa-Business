@@ -30,7 +30,7 @@ export function PaymentsHubScreen() {
   };
 
   return (
-    <Screen eyebrow={active.branch?.name} title={t('payments.title')} headerRight={<NotificationsBell />} onRefresh={() => void caps.refetch()}>
+    <Screen width="wide" eyebrow={active.branch?.name} title={t('payments.title')} headerRight={<NotificationsBell />} onRefresh={() => void caps.refetch()}>
       <BranchScopePicker value={active.id} onChange={(id) => id && setBranch.mutate(id)} allowAll={false} />
 
       {perms.can('ACCEPT_PAYMENTS') ? (
@@ -39,11 +39,11 @@ export function PaymentsHubScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('actions.accept')}
             onPress={() => router.push('/accept')}
-            style={{ borderRadius: radius.hero, backgroundColor: colors.heroBottom, padding: space[5], flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-            <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+            style={{ borderRadius: radius.hero, backgroundColor: colors.heroTop, padding: space[5], flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+            <View style={{ width: 52, height: 52, borderRadius: radius.control, backgroundColor: colors.heroSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="add" size={30} color="onHero" />
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <AppText variant="heading" color="onHero">
                 {t('actions.accept')}
               </AppText>

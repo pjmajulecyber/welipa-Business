@@ -73,8 +73,8 @@ export function VerificationScreen() {
             <AppText color="onHero">{merchant.data?.kybNote ?? t(`kyb.explain.${k.status}`)}</AppText>
             <View style={{ flexDirection: 'row', gap: space[2] }} accessibilityLabel={t('kyb.progressA11y', { step: stepIdx + 1, total: STEPS.length })}>
               {STEPS.map((s, i) => (
-                <View key={s} style={{ flex: 1, gap: 6 }}>
-                  <View style={{ height: 4, borderRadius: 2, backgroundColor: i <= stepIdx ? colors.heroAccent : 'rgba(255,255,255,0.2)' }} />
+                <View key={s} style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                  <View style={{ height: 4, borderRadius: 2, backgroundColor: i <= stepIdx ? colors.heroAccent : colors.heroLine }} />
                   <AppText variant="meta" color={i <= stepIdx ? 'onHero' : 'onHeroMuted'}>
                     {t(`kyb.step.${s}`)}
                   </AppText>

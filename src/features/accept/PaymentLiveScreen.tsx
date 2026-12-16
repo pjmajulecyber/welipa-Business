@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { AppText, Banner, Button, Card, DetailRow, ErrorState, Icon, LoadingRows, Pill, QrCode, Reveal, Screen, SectionHeader } from '@/components';
+import { AppText, Banner, Button, Card, DetailRow, ErrorState, Grid, Icon, LoadingRows, Pill, QrCode, Reveal, Screen, SectionHeader } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
@@ -64,8 +64,8 @@ export function PaymentLiveScreen() {
   const footer = paid ? (
     <>
       <Button label={t('live.newPayment')} icon="add" onPress={() => router.replace('/accept')} />
-      <View style={{ flexDirection: 'row', gap: space[2] }}>
-        <View style={{ flex: 1 }}>
+      <Grid minItemWidth={170} maxColumns={2} gap={space[2]}>
+        <View key="share">
           <Button
             variant="secondary"
             icon="share-outline"
@@ -80,10 +80,10 @@ export function PaymentLiveScreen() {
             }}
           />
         </View>
-        <View style={{ flex: 1 }}>
+        <View key="done">
           <Button variant="secondary" label={t('common.done')} onPress={done} />
         </View>
-      </View>
+      </Grid>
     </>
   ) : waiting ? (
     <>

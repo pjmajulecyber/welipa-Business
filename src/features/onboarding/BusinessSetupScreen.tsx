@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { BusinessCategory, CreateMerchantRequest } from '@/api/schemas';
-import { AppText, Banner, BrandMark, Button, Chip, Screen, TextField } from '@/components';
+import { AppText, Banner, BrandMark, Button, Chip, Grid, Screen, TextField } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { useTheme } from '@/theme';
 
@@ -36,14 +36,14 @@ export function BusinessSetupScreen() {
         </AppText>
       </View>
       <AppText variant="subheading">{t('setup.you')}</AppText>
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <View style={{ flex: 1 }}>
+      <Grid minItemWidth={140} maxColumns={2}>
+        <View key="c1">
           <TextField label={t('team.firstName')} value={f.ownerFirstName} onChangeText={set('ownerFirstName')} error={e('ownerFirstName')} autoComplete="given-name" />
         </View>
-        <View style={{ flex: 1 }}>
+        <View key="c2">
           <TextField label={t('team.lastName')} value={f.ownerLastName} onChangeText={set('ownerLastName')} error={e('ownerLastName')} autoComplete="family-name" />
         </View>
-      </View>
+      </Grid>
       <AppText variant="subheading">{t('setup.business')}</AppText>
       <TextField label={t('setup.legalName')} value={f.legalName} onChangeText={set('legalName')} error={e('legalName')} helper={t('setup.legalHelper')} />
       <TextField label={t('setup.tradingName')} value={f.tradingName} onChangeText={set('tradingName')} error={e('tradingName')} helper={t('setup.tradingHelper')} />

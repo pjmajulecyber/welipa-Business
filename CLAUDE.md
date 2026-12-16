@@ -20,6 +20,7 @@ npm run lint              # eslint (expo config + react-hooks rules)
 npm test                  # jest
 npm run check             # typecheck + lint + test
 npm run preview           # export web build to dist/ and serve it on :8081
+npm run qa:layout         # overlap / overflow / clipping audit of every screen (preview must be running)
 ```
 
 Add Expo packages with `npx expo install <pkg>`. `EXPO_PUBLIC_API_MODE=mock|http` picks the API
@@ -62,6 +63,18 @@ Screens → feature hooks → `useApi()` → `ApiClient`. Screens never import `
 9. Permissions are enforced by the backend on every call; the UI only hides/disables. Cashiers
    never see settlement figures or change settlement accounts.
 10. Mock/demo integrations are labelled (Demo data badge, demo QR/link banners). Never claim live payments work.
+
+Layout and visual rules (classic UI, see `docs/design/overlap-findings.md`):
+- One radius (`radius.surface` = 12, `pill` only for chips and badges), one 4pt spacing scale, one
+  page margin per breakpoint (`layout.margin`: 16 / 24 / 32 for compact < 600, medium, expanded ≥ 1024).
+- `Screen width="wide"` (1200) for dashboards, lists and reports; default `narrow` (720) for forms and details.
+- Every group of tiles, buttons or fields side by side goes in `Grid` (columns from measured width and
+  `minItemWidth`, balanced rows). No ad-hoc `flexWrap` rows of fixed-width cards.
+- Use `Section` (heading + whitespace) for page structure; `Card` only for content that belongs together.
+- Never position normal content absolutely, never use negative margins, never hide overflow or raise
+  `zIndex` to make things fit, and do not truncate names with `numberOfLines`.
+- `HeroSurface` is flat brand colour (no gradients). At most one per screen.
+- Check layouts with `npm run qa:layout` (Playwright bounding-box audit; needs `npm run preview` running).
 
 Other conventions: all text in `src/i18n/en.json`; every data screen handles loading, empty, error
 and offline; motion via Reanimated, respecting `useReducedMotion`; chart colours by fixed method slot

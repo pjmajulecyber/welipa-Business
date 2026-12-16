@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, Banner, Button, Card, Divider, EmptyState, ErrorState, HeroSurface, IconBadge, ListRow, LoadingRows, MoneyText, Reveal, Screen, SectionHeader, StatTile } from '@/components';
+import { AppText, Banner, Button, Card, Divider, EmptyState, ErrorState, Grid, HeroSurface, IconBadge, ListRow, LoadingRows, MoneyText, Reveal, Screen, SectionHeader, StatTile } from '@/components';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { useTheme } from '@/theme';
@@ -20,6 +20,7 @@ export function SettlementsScreen() {
 
   return (
     <Screen
+      width="wide"
       title={t('settlements.title')}
       back
       onRefresh={() => {
@@ -48,10 +49,10 @@ export function SettlementsScreen() {
           </Reveal>
           <Banner tone="info" icon="information-circle-outline" body={t('settlements.notDeposited')} />
           <Reveal index={1}>
-            <View style={{ flexDirection: 'row', gap: space[3], flexWrap: 'wrap' }}>
+            <Grid minItemWidth={180} maxColumns={2}>
               <StatTile icon="sync-outline" tone="pending" label={t('settlements.inProgress')} value={<MoneyText amount={s.processing} currency={s.currency} variant="subheading" />} caption={t('settlements.inProgressCaption')} />
               <StatTile icon="business-outline" tone="success" label={t('settlements.settled30')} value={<MoneyText amount={s.settledLast30} currency={s.currency} variant="subheading" />} caption={t('settlements.settledCaption')} />
-            </View>
+            </Grid>
           </Reveal>
           {s.onHold !== '0' ? <Banner tone="pending" icon="pause-circle-outline" title={t('settlements.onHoldTitle')} body={t('settlements.onHoldBody', { amount: formatMoney(s.onHold, s.currency) })} /> : null}
         </>
@@ -75,7 +76,7 @@ export function SettlementsScreen() {
                 trailing={<MoneyText amount={st.net} currency={st.currency} variant="body" weight="bold" />}
                 subtitle={
                   <View style={{ gap: 6 }}>
-                    <AppText variant="meta" color="muted" numberOfLines={1}>
+                    <AppText variant="meta" color="muted">
                       {`${t('settlements.payments', { count: st.paymentCount })} · ${st.destination.institution} ${st.destination.accountMasked}`}
                     </AppText>
                     <SettlementStatusPill status={st.status} />

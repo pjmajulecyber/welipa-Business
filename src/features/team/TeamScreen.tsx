@@ -24,6 +24,7 @@ export function TeamScreen() {
 
   return (
     <Screen
+      width="wide"
       title={t('team.title')}
       back
       onRefresh={() => void employees.refetch()}
@@ -49,7 +50,7 @@ export function TeamScreen() {
                   onPress={() => router.push(`/team/${e.id}`)}
                   subtitle={
                     <View style={{ gap: 6 }}>
-                      <AppText variant="meta" color="muted" numberOfLines={1}>
+                      <AppText variant="meta" color="muted">
                         {[t(`roles.${e.role}`), e.branchIds.length ? e.branchIds.map((b) => branches.byId.get(b)?.name ?? b).join(', ') : t('team.allBranches')].join(' · ')}
                       </AppText>
                       {e.status !== 'ACTIVE' ? <EmployeeStatusPill status={e.status} /> : null}

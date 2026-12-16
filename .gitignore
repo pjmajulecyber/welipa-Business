@@ -44,3 +44,4 @@ example
 
 # web preview build
 /dist
+/qa-output

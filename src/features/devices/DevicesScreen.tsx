@@ -50,7 +50,7 @@ export function DevicesScreen() {
                 }}
                 subtitle={
                   <View style={{ gap: 6 }}>
-                    <AppText variant="meta" color="muted" numberOfLines={2}>
+                    <AppText variant="meta" color="muted">
                       {[d.model, d.branchId ? branches.byId.get(d.branchId)?.name : t('devices.unassigned'), d.assignedEmployeeId ? employeeName(employees.byId.get(d.assignedEmployeeId)) : null, t('devices.seen', { when: formatRelative(d.lastSeenAt, t) })].filter(Boolean).join(' · ')}
                     </AppText>
                     <Pill label={t(`devices.softpos.${d.softpos}`)} tone={SOFTPOS_TONE[d.softpos]} icon="card-outline" />

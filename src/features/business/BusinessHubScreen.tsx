@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { Permission } from '@/api/schemas';
-import { AppText, Card, Divider, ErrorState, HeroSurface, type IconName, IconBadge, ListRow, LoadingRows, Pill, Reveal, Screen, SectionHeader } from '@/components';
+import { AppText, Card, Divider, ErrorState, Grid, HeroSurface, type IconName, IconBadge, ListRow, LoadingRows, Pill, Reveal, Screen, Section } from '@/components';
 import type { Tone } from '@/components/Tiles';
 import { useTheme } from '@/theme';
 
@@ -18,7 +18,7 @@ export const KYB_ICON = { UNVERIFIED: 'shield-outline', UNDER_REVIEW: 'hourglass
 export function BusinessHubScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { space } = useTheme();
+  const { space, layout } = useTheme();
   const merchant = useMerchant();
   const perms = usePermissions();
   const branches = useBranches();
@@ -56,7 +56,7 @@ export function BusinessHubScreen() {
   const visible = sections.map((s) => ({ ...s, items: s.items.filter((i) => allowed(i.perm)) })).filter((s) => s.items.length > 0);
 
   return (
-    <Screen eyebrow={t('business.eyebrow')} title={t('business.title')} headerRight={<NotificationsBell />} onRefresh={() => void merchant.refetch()}>
+    <Screen width="wide" eyebrow={t('business.eyebrow')} title={t('business.title')} headerRight={<NotificationsBell />} onRefresh={() => void merchant.refetch()}>
       {merchant.isPending ? (
         <LoadingRows rows={3} />
       ) : merchant.isError || !m ? (
@@ -80,11 +80,11 @@ export function BusinessHubScreen() {
             </HeroSurface>
           </Reveal>
           <KybBanner merchant={m} />
+          <Grid minItemWidth={400} maxColumns={2} gap={layout.sectionGap}>
           {visible.map((s, si) => (
-            <Reveal key={s.title} index={si + 1}>
-              <View style={{ gap: space[2] }}>
-                <SectionHeader title={s.title} />
-                <Card padded={false}>
+            <Reveal key={s.title} index={si + 1} style={{ flexGrow: 1 }}>
+              <Section title={s.title}>
+                <Card padded={false} style={{ flexGrow: 1 }}>
                   {s.items.map((i, ii) => (
                     <View key={i.title}>
                       {ii > 0 ? <Divider inset={space[4]} /> : null}
@@ -92,9 +92,10 @@ export function BusinessHubScreen() {
                     </View>
                   ))}
                 </Card>
-              </View>
+              </Section>
             </Reveal>
           ))}
+          </Grid>
           {visible.length === 0 ? <AppText color="muted">{t('business.nothing')}</AppText> : null}
         </>
       )}

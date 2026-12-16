@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { Merchant } from '@/api/schemas';
-import { AppText, Banner, Button, Card, DetailRow, LoadingRows, Screen, SectionHeader, TextField } from '@/components';
+import { AppText, Banner, Button, Card, DetailRow, Grid, LoadingRows, Screen, SectionHeader, TextField } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { useTheme } from '@/theme';
 
@@ -63,14 +63,14 @@ function ProfileForm({ m }: { m: Merchant }) {
       </AppText>
       <SectionHeader title={t('business.editable')} />
       <TextField label={t('setup.tradingName')} value={form.tradingName} onChangeText={set('tradingName')} error={nameErr} />
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <View style={{ flex: 1 }}>
+      <Grid minItemWidth={140} maxColumns={2}>
+        <View key="c1">
           <TextField label={t('business.regNo')} value={form.registrationNumber} onChangeText={set('registrationNumber')} autoCapitalize="characters" />
         </View>
-        <View style={{ flex: 1 }}>
+        <View key="c2">
           <TextField label={t('business.kraPin')} value={form.taxId} onChangeText={set('taxId')} autoCapitalize="characters" />
         </View>
-      </View>
+      </Grid>
       <TextField label={t('setup.address')} value={form.address} onChangeText={set('address')} />
       <TextField label={t('setup.city')} value={form.city} onChangeText={set('city')} />
       <TextField label={t('business.email')} value={form.contactEmail} onChangeText={set('contactEmail')} keyboardType="email-address" autoCapitalize="none" />

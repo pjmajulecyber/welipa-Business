@@ -4,29 +4,33 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import type { Merchant } from '@/api/schemas';
-import { AppText, Banner, Button, Divider, Icon, IconButton, ListRow, Sheet } from '@/components';
+import { AppText, Banner, Button, Divider, Icon, ListRow, Sheet } from '@/components';
 import { useTheme } from '@/theme';
 
 import { useBranches } from '../me/hooks';
 import { useUnreadCount } from '../notifications/hooks';
 
-/** Bell with an unread count. */
+/** Bell with an unread count shown beside the icon, inside the same button (no overlay). */
 export function NotificationsBell() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, radius, space, touch } = useTheme();
   const unread = useUnreadCount();
   return (
-    <View>
-      <IconButton icon="notifications-outline" label={unread ? t('notifications.unreadA11y', { count: unread }) : t('notifications.title')} onPress={() => router.push('/notifications')} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={unread ? t('notifications.unreadA11y', { count: unread }) : t('notifications.title')}
+      onPress={() => router.push('/notifications')}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[1], minWidth: touch, height: touch, paddingHorizontal: space[2], borderRadius: radius.control, backgroundColor: pressed ? colors.primarySoft : 'transparent' })}>
+      <Icon name="notifications-outline" />
       {unread > 0 ? (
-        <View pointerEvents="none" style={{ position: 'absolute', top: 8, right: 8, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.background }}>
-          <AppText variant="meta" color="onPrimary" weight="bold" allowFontScaling={false} style={{ fontSize: 10, lineHeight: 12 }}>
+        <View style={{ minWidth: 20, height: 20, borderRadius: radius.pill, paddingHorizontal: 5, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText variant="meta" color="onPrimary" weight="bold" allowFontScaling={false} style={{ fontSize: 11, lineHeight: 14 }}>
             {unread > 9 ? '9+' : unread}
           </AppText>
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -48,15 +52,15 @@ export function BranchScopePicker({ value, onChange, allowAll }: { value: string
         accessibilityRole="button"
         accessibilityLabel={t('branches.scopeA11y', { branch: label })}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: pressed ? colors.surfaceAlt : colors.surface })}>
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%', minHeight: 36, paddingVertical: space[1], paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: pressed ? colors.surfaceAlt : colors.surface })}>
         <Icon name="storefront-outline" size={16} color="primary" />
-        <AppText variant="meta" weight="semibold">
+        <AppText variant="meta" weight="semibold" style={{ flexShrink: 1 }}>
           {label}
         </AppText>
         <Icon name="chevron-down" size={14} color="muted" />
       </Pressable>
       <Sheet visible={open} title={t('branches.choose')} onClose={() => setOpen(false)} closeLabel={t('common.close')}>
-        <View style={{ borderRadius: radius.surface, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
+        <View style={{ borderRadius: radius.surface, borderWidth: 1, borderColor: colors.line }}>
           {allowAll ? (
             <ListRow
               title={t('branches.all')}

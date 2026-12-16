@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useApi } from '@/api/ApiProvider';
 import { IS_MOCK } from '@/api/config';
-import { AppText, Banner, BrandMark, Button, HeroSurface, Icon, Reveal, Screen, type IconName } from '@/components';
+import { AppText, Banner, BrandMark, Button, Grid, HeroSurface, Icon, IconBadge, Reveal, Screen, type IconName } from '@/components';
 import { devSignInAsDemo } from '@/dev/devSignIn';
 import { DEV_TOOLS_ENABLED } from '@/dev/flags';
 import { errorMessage } from '@/lib/errorMessage';
@@ -48,10 +48,10 @@ export function WelcomeScreen() {
         </>
       }>
       <Reveal>
-        <HeroSurface style={{ marginTop: space[2] }}>
+        <HeroSurface>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
             <BrandMark size={44} />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <AppText variant="subheading" color="onHero" weight="bold">
                 {t('common.appName')}
               </AppText>
@@ -66,7 +66,7 @@ export function WelcomeScreen() {
           <AppText color="onHeroMuted">{t('welcome.body')}</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {METHODS.map(([icon, key]) => (
-              <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+              <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.heroSoft }}>
                 <Icon name={icon} size={16} color="onHero" />
                 <AppText variant="meta" weight="semibold" color="onHero">
                   {t(key as 'methods.QR')}
@@ -76,18 +76,16 @@ export function WelcomeScreen() {
           </View>
         </HeroSurface>
       </Reveal>
-      <View style={{ gap: space[2] }}>
+      <Grid minItemWidth={200} maxColumns={3} gap={space[5]}>
         {points.map(([icon, text], i) => (
           <Reveal key={icon} index={i + 1}>
-            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[3], borderRadius: radius.surface, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
-              <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={icon} size={20} color="primary" />
-              </View>
-              <AppText style={{ flex: 1 }}>{text}</AppText>
+            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
+              <IconBadge icon={icon} tone="primary" size={36} />
+              <AppText style={{ flex: 1, minWidth: 0 }}>{text}</AppText>
             </View>
           </Reveal>
         ))}
-      </View>
+      </Grid>
       {DEV_TOOLS_ENABLED && IS_MOCK ? (
         <View style={{ gap: space[1] }} testID="dev-shortcuts">
           <Button

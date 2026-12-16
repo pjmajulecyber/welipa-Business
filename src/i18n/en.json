@@ -302,7 +302,10 @@
     "hide": "Hide amounts",
     "morning": "Good morning, {{name}}",
     "afternoon": "Good afternoon, {{name}}",
-    "evening": "Good evening, {{name}}"
+    "evening": "Good evening, {{name}}",
+    "overview": "Overview",
+    "range": "Today, {{date}}",
+    "openProfile": "Open your profile"
   },
   "payments": {
     "title": "Accept payments",
@@ -877,7 +880,8 @@
       "SETTLEMENT_ACCOUNT_CHANGED": "Changed settlement accounts",
       "RECON_NOTE": "Reconciliation update",
       "DEVICE_REGISTERED": "Registered a device"
-    }
+    },
+    "rolesCount": "Can do {{count}} of {{total}} actions"
   },
   "settlements": {
     "title": "Settlements",
