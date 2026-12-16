@@ -9,11 +9,11 @@ import { errorMessage } from '@/lib/errorMessage';
 import { compare, formatMoney, parseAmountInput, toAmountString, toDecimal } from '@/lib/money';
 import { useTheme } from '@/theme';
 
-import { employeeName, useBranches, useEmployees, useMe, useMerchant, usePermissions } from '../me/hooks';
+import { employeeName, useBranches, useEmployees, useMe, usePermissions } from '../me/hooks';
 import { PaymentStatusBadge, SettlementBadge } from '../payments/components';
 import { useIdempotencyKey, usePayment, useRefund } from '../payments/hooks';
 import { channelLabel, customerLabel, METHOD_ICON, methodLabel } from '../payments/names';
-import { canIssueReceipt, shareReceipt } from '../payments/receipt';
+import { canIssueReceipt } from '../payments/receipt';
 import { presentPayment } from '../payments/status';
 import { Timeline } from '../payments/Timeline';
 
@@ -26,7 +26,6 @@ export function TransactionDetailScreen() {
   const { space } = useTheme();
   const q = usePayment(id);
   const me = useMe();
-  const merchant = useMerchant();
   const branches = useBranches();
   const perms = usePermissions();
   const employees = useEmployees(perms.can('MANAGE_TEAM'));
@@ -35,7 +34,6 @@ export function TransactionDetailScreen() {
   const [reasonKey, setReasonKey] = useState<(typeof REFUND_REASONS)[number] | 'other'>('returned');
   const [reasonText, setReasonText] = useState('');
   const [touched, setTouched] = useState(false);
-  const [receiptErr, setReceiptErr] = useState<string | null>(null);
   const refund = useRefund(id ?? '');
   const p = q.data;
 
@@ -67,15 +65,6 @@ export function TransactionDetailScreen() {
     if (r) {
       setRefundOpen(false);
       setTouched(false);
-    }
-  };
-
-  const receipt = async () => {
-    setReceiptErr(null);
-    try {
-      await shareReceipt(p, { merchant: merchant.data?.tradingName ?? '', branch, cashier }, t);
-    } catch (e) {
-      setReceiptErr(errorMessage(e, t));
     }
   };
 
@@ -165,7 +154,7 @@ export function TransactionDetailScreen() {
       </Card>
 
       <View style={{ gap: space[3] }}>
-        {canIssueReceipt(p) ? <Button label={t('detail.receipt')} icon="document-text-outline" variant="secondary" onPress={() => void receipt()} /> : null}
+        {canIssueReceipt(p) ? <Button label={t('receipt.view')} icon="receipt-outline" variant="secondary" onPress={() => router.push(`/receipt/${p.id}`)} /> : null}
         {refundable ? (
           <Button
             label={t('detail.refund')}
@@ -177,7 +166,6 @@ export function TransactionDetailScreen() {
             }}
           />
         ) : null}
-        {receiptErr ? <Banner tone="danger" body={receiptErr} /> : null}
       </View>
 
       <Sheet

@@ -29,7 +29,7 @@ export function ConfirmDialog({
 }) {
   const { colors, radius, space } = useTheme();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
       <Pressable accessible={false} onPress={onCancel} style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: space[6] }}>
         <Pressable accessible={false} onPress={() => undefined} accessibilityViewIsModal style={{ backgroundColor: colors.surface, borderRadius: radius.surface, padding: space[6], gap: space[4] }}>
           <AppText variant="heading" accessibilityRole="header">

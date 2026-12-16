@@ -32,11 +32,56 @@ ${sections}
 </body></html>`;
 }
 
-/** Creates a PDF and opens the share sheet. On the web preview, opens the print dialog. */
+/**
+ * Prints exactly this HTML document, never the app screen around it. On the web it is loaded
+ * into a hidden frame and that frame is printed; natively it goes to the system print dialog.
+ */
+export async function printHtml(html: string, opts: { widthPt?: number } = {}): Promise<void> {
+  if (Platform.OS !== 'web') {
+    await Print.printAsync({ html, width: opts.widthPt });
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.setAttribute('data-print-frame', '');
+    Object.assign(frame.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0', visibility: 'hidden' });
+    const cleanup = () => setTimeout(() => frame.remove(), 1000);
+    frame.onload = () => {
+      try {
+        const win = frame.contentWindow;
+        if (!win) throw new Error('Print frame unavailable');
+        win.focus();
+        win.print();
+        resolve();
+      } catch (e) {
+        reject(e);
+      } finally {
+        cleanup();
+      }
+    };
+    frame.srcdoc = html;
+    document.body.appendChild(frame);
+  });
+}
+
+/** Saves a file in the browser (web preview only). */
+export function downloadWeb(data: BlobPart, fileName: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/** Creates a PDF and opens the share sheet. On the web preview, prints just this document. */
 export async function sharePdf(html: string, title: string): Promise<void> {
   if (Platform.OS === 'web') {
     // WEB PREVIEW ONLY: browsers can't share files from here; "Save as PDF" in the print dialog.
-    await Print.printAsync({ html });
+    await printHtml(html);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html });

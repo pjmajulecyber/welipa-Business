@@ -37,7 +37,7 @@ src/domain/         roles.ts (role → permissions), markets.ts (KE/TZ settings)
 src/softpos/        SoftPosSdk interface; demo (mock only) and "unavailable" implementations
 src/features/       accept, payments, transactions, links, qr, branches, team, devices,
                     settlements, reconciliation, reports, business, onboarding, profile,
-                    notifications, dashboard, me, auth
+                    notifications, dashboard, me, auth, receipt (POS slip), tapdemo (Tap to Pay demo)
 src/components/     shared UI (tokens only): HeroSurface, Tiles, Charts, Sheet, Segmented, Motion…
 src/lib/            money (Decimal), dates (EAT business days), documents (CSV/PDF), phone, mask
 src/dev/            dev tools; mockBridge.ts is the ONLY non-api file allowed to load the mock
@@ -63,6 +63,11 @@ Screens → feature hooks → `useApi()` → `ApiClient`. Screens never import `
 9. Permissions are enforced by the backend on every call; the UI only hides/disables. Cashiers
    never see settlement figures or change settlement accounts.
 10. Mock/demo integrations are labelled (Demo data badge, demo QR/link banners). Never claim live payments work.
+11. The Tap to Pay demo (`src/features/tapdemo`) never calls the payment API or reads a card. Its results live
+    in their own device-local store, always say DEMO, and are never counted in sales, settlements or reports.
+12. Receipts are POS payment receipts, never invoices: only for verified SUCCESSFUL payments (or an approved,
+    DEMO-marked demo). Auth codes and masked cards come only from the backend; nothing is invented.
+    Printing prints the receipt document only (`printHtml`), never the app screen.
 
 Layout and visual rules (classic UI, see `docs/design/overlap-findings.md`):
 - One radius (`radius.surface` = 12, `pill` only for chips and badges), one 4pt spacing scale, one
@@ -75,6 +80,10 @@ Layout and visual rules (classic UI, see `docs/design/overlap-findings.md`):
   `zIndex` to make things fit, and do not truncate names with `numberOfLines`.
 - `HeroSurface` is flat brand colour (no gradients). At most one per screen.
 - Check layouts with `npm run qa:layout` (Playwright bounding-box audit; needs `npm run preview` running).
+
+Motion: navigation, tabs, sheets, dialogs, cards, charts and skeletons do not animate; pressed/focus states
+are immediate. The one prominent animation is `PaymentSuccess` (self-drawing checkmark), shown only for a
+verified payment or an approved demo, and static under reduced motion.
 
 Other conventions: all text in `src/i18n/en.json`; every data screen handles loading, empty, error
 and offline; motion via Reanimated, respecting `useReducedMotion`; chart colours by fixed method slot

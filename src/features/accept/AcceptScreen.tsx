@@ -75,7 +75,8 @@ export function AcceptScreen() {
   const continueFromAmount = () => {
     if (preset) {
       const a = availabilityOf(caps.data, preset);
-      if (a?.available) return choose(preset);
+      // Tap to Pay always opens its own screen: it explains why it is unavailable and offers the demo.
+      if (a?.available || preset === 'CARD_SOFTPOS') return choose(preset);
     }
     setStep('method');
   };
@@ -136,6 +137,8 @@ export function AcceptScreen() {
           {METHOD_ORDER.map((m, i) => {
             const a = availabilityOf(caps.data, m);
             const reason = reasonText(a, t);
+            // Tap to Pay stays tappable when unavailable: its screen explains why and offers the demo.
+            const openable = !!a?.available || m === 'CARD_SOFTPOS';
             return (
               <Reveal key={m} index={i}>
                 {i > 0 ? <Divider inset={space[4]} /> : null}
@@ -144,10 +147,10 @@ export function AcceptScreen() {
                   title={t(`methods.${m}`)}
                   subtitle={reason ?? t(`accept.how.${m}`)}
                   onPress={() => choose(m)}
-                  disabled={!a?.available}
+                  disabled={!openable}
                   accessibilityHint={reason ?? undefined}
                   trailing={a?.available && a.sandbox ? <Pill label={t('common.demoData')} tone="pending" /> : undefined}
-                  chevron={!!a?.available}
+                  chevron={openable}
                 />
               </Reveal>
             );

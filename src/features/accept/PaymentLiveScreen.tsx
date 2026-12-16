@@ -1,23 +1,22 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { AppText, Banner, Button, Card, DetailRow, ErrorState, Grid, Icon, LoadingRows, Pill, QrCode, Reveal, Screen, SectionHeader } from '@/components';
+import { AppText, Banner, Button, Card, DetailRow, ErrorState, LoadingRows, Pill, QrCode, Reveal, Screen, SectionHeader } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney } from '@/lib/money';
 import { useNow } from '@/lib/useNow';
-import { useReducedMotion } from '@/lib/useReducedMotion';
 import { noBreak } from '@/lib/text';
 import { useTheme } from '@/theme';
 
-import { employeeName, useBranches, useMe, useMerchant } from '../me/hooks';
+import { useBranches } from '../me/hooks';
 import { useCancelPayment, usePayment, useRequery } from '../payments/hooks';
 import { channelLabel, customerLabel, methodLabel } from '../payments/names';
-import { canIssueReceipt, shareReceipt } from '../payments/receipt';
+import { PaymentSuccess } from '../payments/PaymentSuccess';
+import { canIssueReceipt } from '../payments/receipt';
 import { presentPayment } from '../payments/status';
 import { Timeline } from '../payments/Timeline';
+import { receiptDate, receiptTime } from '../receipt/model';
 
 function Countdown({ until }: { until: string }) {
   const { t } = useTranslation();
@@ -33,15 +32,11 @@ export function PaymentLiveScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { space, colors, radius } = useTheme();
-  const reduced = useReducedMotion();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = usePayment(id);
-  const me = useMe();
-  const merchant = useMerchant();
   const branches = useBranches();
   const requery = useRequery();
   const cancel = useCancelPayment();
-  const [shareError, setShareError] = useState<string | null>(null);
   const p = q.data;
 
   if (!p) {
@@ -54,36 +49,17 @@ export function PaymentLiveScreen() {
 
   const pres = presentPayment(p);
   const waiting = !pres.terminal;
-  const paid = pres.moneyReceived;
+  // Paid means verified: the success confirmation only ever appears for a verified SUCCESSFUL payment.
+  const paid = pres.moneyReceived && canIssueReceipt(p);
   const done = () => router.replace('/');
   const again = () => router.replace({ pathname: '/accept', params: { amount: p.amount.split('.')[0] } });
-  const cashier = me.data?.employee.id === p.cashierId ? employeeName(me.data.employee) : '';
 
   const heading = paid ? t('live.paid') : pres.key === 'checking' ? t('live.checking') : waiting ? t(`live.waiting.${p.method}`) : t(`live.end.${pres.key}` as 'live.end.failed');
 
   const footer = paid ? (
     <>
       <Button label={t('live.newPayment')} icon="add" onPress={() => router.replace('/accept')} />
-      <Grid minItemWidth={170} maxColumns={2} gap={space[2]}>
-        <View key="share">
-          <Button
-            variant="secondary"
-            icon="share-outline"
-            label={t('live.receipt')}
-            onPress={async () => {
-              setShareError(null);
-              try {
-                await shareReceipt(p, { merchant: merchant.data?.tradingName ?? '', branch: branches.byId.get(p.branchId)?.name ?? '', cashier: cashier || '—' }, t);
-              } catch (e) {
-                setShareError(errorMessage(e, t));
-              }
-            }}
-          />
-        </View>
-        <View key="done">
-          <Button variant="secondary" label={t('common.done')} onPress={done} />
-        </View>
-      </Grid>
+      <Button variant="secondary" label={t('tapDemo.toDashboard')} onPress={done} />
     </>
   ) : waiting ? (
     <>
@@ -100,19 +76,26 @@ export function PaymentLiveScreen() {
 
   return (
     <Screen title={methodLabel(p.method, t)} back={waiting ? false : () => router.replace('/')} footer={footer} onRefresh={() => void q.refetch()}>
-      <View style={{ alignItems: 'center', gap: space[3], paddingTop: space[2] }}>
-        {paid ? (
-          <Animated.View entering={reduced ? undefined : ZoomIn.springify().damping(14)} style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="checkmark-circle" size={56} color="success" />
-          </Animated.View>
-        ) : null}
-        <AppText variant="display" tabular style={{ fontSize: 40, lineHeight: 50 }}>
-          {formatMoney(p.amount, p.currency)}
-        </AppText>
-        <AppText variant="heading" align="center" accessibilityLiveRegion="polite">
-          {heading}
-        </AppText>
-      </View>
+      {paid ? (
+        <PaymentSuccess
+          amount={p.amount}
+          currency={p.currency}
+          reference={p.reference}
+          method={channelLabel(p, t)}
+          when={`${receiptDate(p.verification.verifiedAt ?? p.updatedAt)} · ${receiptTime(p.verification.verifiedAt ?? p.updatedAt)}`}
+          demo={p.sandbox}
+          onReceipt={() => router.push(`/receipt/${p.id}`)}
+        />
+      ) : (
+        <View style={{ alignItems: 'center', gap: space[3], paddingTop: space[2] }}>
+          <AppText variant="display" tabular style={{ fontSize: 40, lineHeight: 50 }}>
+            {formatMoney(p.amount, p.currency)}
+          </AppText>
+          <AppText variant="heading" align="center" accessibilityLiveRegion="polite">
+            {heading}
+          </AppText>
+        </View>
+      )}
 
       {p.method === 'QR' && p.qr && waiting ? (
         <Reveal>
@@ -140,9 +123,9 @@ export function PaymentLiveScreen() {
       {pres.key === 'checking' ? <Banner tone="checking" title={t('live.checkingTitle')} body={t('live.checkingBody')} /> : null}
       {p.failureReason && !paid ? <Banner tone={pres.key === 'failed' ? 'danger' : 'neutral'} title={t('live.whyTitle')} body={p.failureReason} /> : null}
       {paid ? <Banner tone="success" icon="shield-checkmark-outline" title={t('live.verifiedTitle')} body={t(`live.verified.${p.verification.source ?? 'PROVIDER_CALLBACK'}`)} /> : null}
-      {shareError ? <Banner tone="danger" body={shareError} /> : null}
       {requery.isError ? <Banner tone="danger" body={errorMessage(requery.error, t)} /> : null}
 
+      {paid ? null : (
       <Card>
         <DetailRow label={t('detail.method')} value={channelLabel(p, t)} />
         {paid || p.customer.phoneMasked ? <DetailRow label={t('detail.customer')} value={customerLabel(p, t)} /> : null}
@@ -152,12 +135,13 @@ export function PaymentLiveScreen() {
         <DetailRow label={t('detail.branch')} value={branches.byId.get(p.branchId)?.name ?? '—'} />
         {p.description ? <DetailRow label={t('detail.note')} value={p.description} /> : null}
       </Card>
+      )}
 
       <SectionHeader title={t('detail.lifecycle')} />
       <Card>
         <Timeline entries={p.timeline} />
       </Card>
-      {paid && canIssueReceipt(p) ? null : (
+      {paid ? null : (
         <AppText variant="meta" color="muted" align="center">
           {t('live.footnote')}
         </AppText>

@@ -15,7 +15,7 @@ import { useActiveBranch, useCapabilities, useMe, useMerchant } from '../me/hook
 import { useCreatePayment, useIdempotencyKey, useSubmitSoftPos } from '../payments/hooks';
 import { qk } from '../queryKeys';
 import { availabilityOf, reasonText } from './availability';
-import { ContactlessRings } from './ContactlessRings';
+import { ContactlessIllustration } from './ContactlessIllustration';
 
 type Phase = 'confirm' | 'tapping' | 'submitting';
 
@@ -82,6 +82,10 @@ export function TapToPayScreen() {
   const localBlocked = local.data && !local.data.eligible ? local.data.reason : null;
   const needsActivation = card?.reason === 'DEVICE_NOT_ELIGIBLE' && thisDevice && (thisDevice.softpos === 'ELIGIBLE' || thisDevice.softpos === 'PENDING_ACTIVATION');
   const blocked = localBlocked || (!card?.available && !needsActivation);
+  // The simulated SDK never charges anything: instead of a pretend card payment, offer the
+  // separate Tap to Pay demo, whose results are kept apart from real payments.
+  const demoOnly = softPos.simulated;
+  const openDemo = () => router.replace({ pathname: '/tap-demo', params: { amount: amount.split('.')[0] } });
 
   return (
     <Screen
@@ -89,7 +93,9 @@ export function TapToPayScreen() {
       back={phase === 'confirm'}
       hideOffline={phase !== 'confirm'}
       footer={
-        loading || blocked ? undefined : needsActivation ? (
+        demoOnly || (!loading && blocked) ? (
+          <Button label={t('tapDemo.start')} icon="flask-outline" variant={demoOnly ? 'primary' : 'secondary'} onPress={openDemo} />
+        ) : loading ? undefined : needsActivation ? (
           <Button label={t('tap.activate')} icon="shield-checkmark-outline" loading={activate.isPending} onPress={() => activate.mutate()} />
         ) : phase === 'confirm' ? (
           <Button label={t('tap.confirm', { amount: formatMoney(amount, currency) })} icon="card-outline" loading={create.isPending} onPress={() => void start()} />
@@ -102,14 +108,25 @@ export function TapToPayScreen() {
         <AppText variant="display" tabular style={{ fontSize: 40, lineHeight: 50 }}>
           {formatMoney(amount, currency)}
         </AppText>
-        {softPos.simulated ? <Pill label={t('tap.simulated')} tone="pending" icon="flask-outline" /> : null}
       </View>
 
-      {loading ? (
+      {demoOnly ? (
+        <>
+          <View style={{ alignItems: 'center', gap: space[3] }}>
+            <ContactlessIllustration />
+            <Pill label={t('tapDemo.badge')} tone="pending" icon="flask-outline" />
+          </View>
+          <Banner tone="neutral" icon="information-circle-outline" title={t('tap.unavailableTitle')} body={`${localBlocked ? `${t(`tap.local.${localBlocked}`)} ` : ''}${t('tapDemo.notLive')}`} />
+          <Card padded={false}>
+            <ListRow leading={<IconBadge icon="qr-code-outline" />} title={t('tap.useQr')} onPress={() => router.replace({ pathname: '/accept', params: { amount: amount.split('.')[0], method: 'QR' } })} chevron />
+            <ListRow leading={<IconBadge icon="phone-portrait-outline" />} title={t('tap.useMobile')} onPress={() => router.replace({ pathname: '/accept', params: { amount: amount.split('.')[0], method: 'MOBILE_MONEY' } })} chevron />
+          </Card>
+        </>
+      ) : loading ? (
         <LoadingRows rows={2} />
       ) : localBlocked || blocked ? (
         <Reveal>
-          <Banner tone="neutral" icon="phone-portrait-outline" title={t('tap.unavailableTitle')} body={localBlocked ? t(`tap.local.${localBlocked}`) : (thisDevice?.softposReason ?? reasonText(card, t) ?? '')} />
+          <Banner tone="neutral" icon="phone-portrait-outline" title={t('tap.unavailableTitle')} body={`${localBlocked ? t(`tap.local.${localBlocked}`) : (thisDevice?.softposReason ?? reasonText(card, t) ?? '')} ${t('tapDemo.notLive')}`} />
           <Card padded={false} style={{ marginTop: space[4] }}>
             <ListRow leading={<IconBadge icon="qr-code-outline" />} title={t('tap.useQr')} onPress={() => router.replace({ pathname: '/accept', params: { amount: amount.split('.')[0], method: 'QR' } })} chevron />
             <ListRow leading={<IconBadge icon="phone-portrait-outline" />} title={t('tap.useMobile')} onPress={() => router.replace({ pathname: '/accept', params: { amount: amount.split('.')[0], method: 'MOBILE_MONEY' } })} chevron />
@@ -126,7 +143,7 @@ export function TapToPayScreen() {
         </Reveal>
       ) : (
         <View style={{ alignItems: 'center', gap: space[4], paddingVertical: space[4] }}>
-          <ContactlessRings active={phase === 'tapping'} />
+          <ContactlessIllustration waiting={phase === 'tapping'} />
           <AppText variant="heading" align="center" accessibilityLiveRegion="polite">
             {phase === 'tapping' ? t('tap.askTap') : phase === 'submitting' ? t('tap.authorising') : t('tap.ready')}
           </AppText>

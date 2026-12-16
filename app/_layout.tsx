@@ -63,9 +63,9 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background }, animation: 'slide_from_right' }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background }, animation: 'none' }}>
         <Stack.Protected guard={status === 'signedOut'}>
-          <Stack.Screen name="(onboarding)/welcome" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(onboarding)/welcome" />
           <Stack.Screen name="(auth)/phone" />
           <Stack.Screen name="(auth)/otp" />
           <Stack.Screen name="(auth)/session-expired" />
@@ -75,11 +75,11 @@ function RootNavigator() {
           <Stack.Screen name="(auth)/biometrics" options={{ gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'locked'}>
-          <Stack.Screen name="(auth)/unlock" options={{ gestureEnabled: false, animation: 'fade' }} />
+          <Stack.Screen name="(auth)/unlock" options={{ gestureEnabled: false }} />
           <Stack.Screen name="(auth)/locked" options={{ gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'unlocked'}>
-          <Stack.Screen name="(app)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Protected guard={DEV_TOOLS_ENABLED}>
           <Stack.Screen name="dev" options={{ presentation: 'modal' }} />

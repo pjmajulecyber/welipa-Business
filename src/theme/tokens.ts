@@ -3,6 +3,8 @@
  * never hard-code colours elsewhere.
  */
 
+import { Platform } from 'react-native';
+
 export type ColorTokens = {
   background: string;
   surface: string;
@@ -39,6 +41,11 @@ export type ColorTokens = {
   chart4: string;
   /** Recessive chart grid lines. */
   grid: string;
+  /** POS receipt paper: white with near-black ink in both schemes, like a printed slip. */
+  receiptPaper: string;
+  receiptInk: string;
+  receiptMuted: string;
+  receiptLine: string;
 };
 
 export const lightColors: ColorTokens = {
@@ -73,6 +80,10 @@ export const lightColors: ColorTokens = {
   chart3: '#00B894',
   chart4: '#F2A600',
   grid: '#ECEAEF',
+  receiptPaper: '#FFFFFF',
+  receiptInk: '#111111',
+  receiptMuted: '#3D3D3D',
+  receiptLine: '#8A8A8A',
 };
 
 /** Matching dark theme. Values chosen for WCAG AA on `surface` and `background`. */
@@ -108,6 +119,10 @@ export const darkColors: ColorTokens = {
   chart3: '#00A888',
   chart4: '#D28E05',
   grid: '#2E2934',
+  receiptPaper: '#FFFFFF',
+  receiptInk: '#111111',
+  receiptMuted: '#3D3D3D',
+  receiptLine: '#8A8A8A',
 };
 
 /** 4-point grid. */
@@ -189,3 +204,6 @@ export type Theme = {
 
 export const lightTheme: Theme = { scheme: 'light', colors: lightColors, space, radius, fonts, type, touch, layout };
 export const darkTheme: Theme = { scheme: 'dark', colors: darkColors, space, radius, fonts, type, touch, layout };
+
+/** Monospace face for POS receipt details (system fonts, no download). */
+export const monoFont = Platform.select({ ios: 'Menlo', android: 'monospace', default: '"Courier New", Courier, ui-monospace, monospace' });

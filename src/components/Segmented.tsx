@@ -1,30 +1,20 @@
-import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 
 function Option({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { colors, radius, space } = useTheme();
-  const reduced = useReducedMotion();
-  const p = useSharedValue(selected ? 1 : 0);
-  useEffect(() => {
-    p.set(reduced ? (selected ? 1 : 0) : withTiming(selected ? 1 : 0, { duration: 180 }));
-  }, [selected, reduced, p]);
-  const bg = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(p.value, [0, 1], [colors.surfaceAlt, colors.surface]),
-    borderColor: interpolateColor(p.value, [0, 1], [colors.surfaceAlt, colors.line]),
-  }));
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={label} onPress={onPress} style={{ flexGrow: 1, flexShrink: 0, flexBasis: 'auto', minWidth: 64 }}>
-      <Animated.View style={[{ flexGrow: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: radius.control - 4, borderWidth: 1 }, bg]}>
-        <AppText variant="meta" weight="semibold" color={selected ? 'ink' : 'muted'} align="center">
-          {label}
-        </AppText>
-      </Animated.View>
+      {({ pressed }) => (
+        <View style={{ flexGrow: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: radius.control - 4, borderWidth: 1, backgroundColor: selected ? colors.surface : pressed ? colors.line : colors.surfaceAlt, borderColor: selected ? colors.line : colors.surfaceAlt }}>
+          <AppText variant="meta" weight="semibold" color={selected ? 'ink' : 'muted'} align="center">
+            {label}
+          </AppText>
+        </View>
+      )}
     </Pressable>
   );
 }

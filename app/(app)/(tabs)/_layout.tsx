@@ -39,6 +39,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
+        // Calm navigation: switching tabs is immediate.
+        animation: 'none',
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.muted,
         tabBarPosition: isExpanded ? 'left' : 'bottom',

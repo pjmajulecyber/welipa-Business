@@ -17,6 +17,7 @@ import { PaymentRow } from '../payments/components';
 import { usePayments } from '../payments/hooks';
 import { channelLabel, customerLabel, methodLabel } from '../payments/names';
 import { presentPayment, STATUS_GROUPS } from '../payments/status';
+import { DemoHistory } from '../tapdemo/DemoHistory';
 import { activeFilterCount, DATE_RE, DEFAULT_FILTERS, toApiFilter, type TxFilters } from './filters';
 
 const PERIODS = ['today', 'yesterday', '7d', '30d', 'custom'] as const;
@@ -196,6 +197,8 @@ export function TransactionsScreen() {
         ))
       )}
       {q.hasNextPage ? <Button label={t('tx.more')} variant="ghost" loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} /> : null}
+
+      <DemoHistory />
 
       <Sheet
         visible={open}
