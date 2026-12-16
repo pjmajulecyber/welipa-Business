@@ -12,10 +12,12 @@ import { isApiError } from '@/api/errors';
 import { AppText, Banner, Button, Chip, Screen, TextField } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { COUNTRIES, DEFAULT_COUNTRY, normalizePhone, type CountryCode } from '@/lib/phone';
-import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
 import { useSession, type AuthMode } from '../session';
+
+/** Kenya pilot: only Kenyan numbers can sign in. Add 'TZ' when Tanzania launches. */
+const SIGN_IN_COUNTRIES: CountryCode[] = ['KE'];
 
 export function PhoneScreen() {
   const { t } = useTranslation();
@@ -26,7 +28,6 @@ export function PhoneScreen() {
   const mode: AuthMode = params.mode === 'login' || params.mode === 'recovery' ? params.mode : 'register';
   const startFlow = useSession((s) => s.startFlow);
   const clearReason = useSession((s) => s.clearReason);
-  const language = usePrefs((s) => s.language) ?? 'en';
   const [country, setCountry] = useState<CountryCode>(DEFAULT_COUNTRY);
   const [notFound, setNotFound] = useState(false);
 
@@ -39,7 +40,7 @@ export function PhoneScreen() {
     mutationFn: async (phone: string) => {
       if (mode === 'login') return api.login({ phone, deviceId: 'this-device' });
       if (mode === 'recovery') return api.startRecovery({ phone });
-      return api.register({ phone, language });
+      return api.register({ phone, language: 'en' });
     },
   });
 
@@ -63,10 +64,10 @@ export function PhoneScreen() {
   return (
     <Screen title={title} back={mode === 'recovery' ? () => (clearReason(), router.replace('/welcome')) : true} footer={<Button label={t('phone.send')} loading={send.isPending} onPress={() => void onSubmit()} />}>
       <AppText color="muted">{mode === 'recovery' ? t('phone.subtitleRecovery') : t('phone.subtitle')}</AppText>
-      <View style={{ gap: space[2] }}>
+      <View style={{ gap: space[2], display: SIGN_IN_COUNTRIES.length > 1 ? 'flex' : 'none' }}>
         <AppText weight="semibold">{t('phone.country')}</AppText>
         <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
-          {(Object.keys(COUNTRIES) as CountryCode[]).map((c) => (
+          {SIGN_IN_COUNTRIES.map((c) => (
             <Chip key={c} label={`${t(`phone.countries.${c}`)} ${COUNTRIES[c].dialCode}`} selected={country === c} onPress={() => setCountry(c)} />
           ))}
         </View>

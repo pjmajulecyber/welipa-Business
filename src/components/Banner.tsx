@@ -5,7 +5,7 @@ import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
-import { TONE_COLORS } from './StatusBadge';
+import { TONES } from './Tiles';
 
 type Tone = 'neutral' | 'pending' | 'success' | 'danger' | 'checking' | 'info';
 
@@ -20,7 +20,7 @@ const ICONS: Record<Tone, IconName> = {
 
 export function Banner({ tone = 'info', title, body, icon, action }: { tone?: Tone; title?: string; body?: string; icon?: IconName; action?: ReactNode }) {
   const { colors, radius, space } = useTheme();
-  const c = tone === 'info' ? { fg: 'primary' as const, bg: 'primarySoft' as const } : TONE_COLORS[tone];
+  const c = tone === 'info' ? { fg: 'primary' as const, bg: 'primarySoft' as const } : TONES[tone];
   return (
     <View
       accessibilityRole={tone === 'danger' || tone === 'checking' ? 'alert' : undefined}

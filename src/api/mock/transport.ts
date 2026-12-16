@@ -550,9 +550,16 @@ route('GET', '/payments', (ctx) => {
   let to: string | null = null;
   if (period === 'today') from = to = todayKey;
   else if (period === 'yesterday') from = to = addDays(todayKey, -1);
-  else if (period === '7d') (from = addDays(todayKey, -6)), (to = todayKey);
-  else if (period === '30d') (from = addDays(todayKey, -29)), (to = todayKey);
-  else if (period === 'custom') (from = q.from ? String(q.from) : null), (to = q.to ? String(q.to) : null);
+  else if (period === '7d') {
+    from = addDays(todayKey, -6);
+    to = todayKey;
+  } else if (period === '30d') {
+    from = addDays(todayKey, -29);
+    to = todayKey;
+  } else if (period === 'custom') {
+    from = q.from ? String(q.from) : null;
+    to = q.to ? String(q.to) : null;
+  }
   if (from) items = items.filter((p) => dayOf(p) >= (from as string));
   if (to) items = items.filter((p) => dayOf(p) <= (to as string));
   const set = (v: unknown) => new Set(String(v).split(','));

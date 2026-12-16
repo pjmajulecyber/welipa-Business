@@ -5,39 +5,37 @@ import { View } from 'react-native';
 
 import { useApi } from '@/api/ApiProvider';
 import { IS_MOCK } from '@/api/config';
-import { AppText, Banner, BrandMark, Button, Chip, Icon, Screen, type IconName } from '@/components';
+import { AppText, Banner, BrandMark, Button, HeroSurface, Icon, Reveal, Screen, type IconName } from '@/components';
 import { devSignInAsDemo } from '@/dev/devSignIn';
 import { DEV_TOOLS_ENABLED } from '@/dev/flags';
-import i18n, { type Language } from '@/i18n';
 import { errorMessage } from '@/lib/errorMessage';
-import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
 import { useSession } from '../session';
 
+const METHODS: [IconName, string][] = [
+  ['phone-portrait-outline', 'methods.MOBILE_MONEY'],
+  ['card-outline', 'methods.CARD_SOFTPOS'],
+  ['qr-code-outline', 'methods.QR'],
+  ['link-outline', 'methods.PAYMENT_LINK'],
+];
+
 export function WelcomeScreen() {
   const { t } = useTranslation();
-  const { space } = useTheme();
+  const { space, colors, radius } = useTheme();
   const router = useRouter();
   const api = useApi();
-  const language = usePrefs((s) => s.language);
-  const setLanguage = usePrefs((s) => s.setLanguage);
   const reason = useSession((s) => s.signedOutReason);
   const [devBusy, setDevBusy] = useState(false);
   const [devError, setDevError] = useState<string | null>(null);
 
-  if (!language) return <Redirect href="/language" />;
   if (reason === 'expired') return <Redirect href="/session-expired" />;
   if (reason === 'recovery') return <Redirect href={{ pathname: '/phone', params: { mode: 'recovery' } }} />;
 
-  const choose = (l: Language) => {
-    setLanguage(l);
-    void i18n.changeLanguage(l);
-  };
   const points: [IconName, string][] = [
-    ['business-outline', t('welcome.point1')],
-    ['phone-portrait-outline', t('welcome.point2')],
-    ['lock-closed-outline', t('welcome.point3')],
+    ['flash-outline', t('welcome.point1')],
+    ['shield-checkmark-outline', t('welcome.point2')],
+    ['stats-chart-outline', t('welcome.point3')],
   ];
 
   return (
@@ -45,39 +43,53 @@ export function WelcomeScreen() {
       hideOffline
       footer={
         <>
-          <Button label={t('welcome.getStarted')} onPress={() => router.push({ pathname: '/phone', params: { mode: 'register' } })} />
-          <Button variant="secondary" label={t('welcome.haveAccount')} onPress={() => router.push({ pathname: '/phone', params: { mode: 'login' } })} />
+          <Button label={t('welcome.haveAccount')} onPress={() => router.push({ pathname: '/phone', params: { mode: 'login' } })} />
+          <Button variant="secondary" label={t('welcome.getStarted')} onPress={() => router.push({ pathname: '/phone', params: { mode: 'register' } })} />
         </>
       }>
-      <View style={{ alignItems: 'flex-start', gap: space[4], paddingTop: space[4] }}>
-        <BrandMark size={72} />
-        <View style={{ gap: space[2] }}>
-          <AppText variant="display" accessibilityRole="header">
-            {t('common.appName')}
-          </AppText>
-          <AppText variant="heading">{t('welcome.tagline')}</AppText>
-          <AppText color="muted">{t('welcome.body')}</AppText>
-        </View>
-      </View>
-      <View style={{ gap: space[4] }}>
-        {points.map(([icon, text]) => (
-          <View key={icon} style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
-            <Icon name={icon} color="primary" />
-            <AppText style={{ flex: 1 }}>{text}</AppText>
+      <Reveal>
+        <HeroSurface style={{ marginTop: space[2] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+            <BrandMark size={44} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="subheading" color="onHero" weight="bold">
+                {t('common.appName')}
+              </AppText>
+              <AppText variant="meta" color="onHeroMuted">
+                {t('welcome.pilot')}
+              </AppText>
+            </View>
           </View>
+          <AppText variant="display" color="onHero" accessibilityRole="header">
+            {t('welcome.tagline')}
+          </AppText>
+          <AppText color="onHeroMuted">{t('welcome.body')}</AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {METHODS.map(([icon, key]) => (
+              <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                <Icon name={icon} size={16} color="onHero" />
+                <AppText variant="meta" weight="semibold" color="onHero">
+                  {t(key as 'methods.QR')}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        </HeroSurface>
+      </Reveal>
+      <View style={{ gap: space[2] }}>
+        {points.map(([icon, text], i) => (
+          <Reveal key={icon} index={i + 1}>
+            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[3], borderRadius: radius.surface, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
+              <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={icon} size={20} color="primary" />
+              </View>
+              <AppText style={{ flex: 1 }}>{text}</AppText>
+            </View>
+          </Reveal>
         ))}
       </View>
-      <View style={{ gap: space[2] }}>
-        <AppText variant="meta" color="muted">
-          {t('welcome.language')}
-        </AppText>
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <Chip label={t('language.en')} selected={language === 'en'} onPress={() => choose('en')} />
-          <Chip label={t('language.sw')} selected={language === 'sw'} onPress={() => choose('sw')} />
-        </View>
-      </View>
       {DEV_TOOLS_ENABLED && IS_MOCK ? (
-        <View style={{ gap: space[2] }} testID="dev-shortcuts">
+        <View style={{ gap: space[1] }} testID="dev-shortcuts">
           <Button
             variant="ghost"
             icon="flash-outline"

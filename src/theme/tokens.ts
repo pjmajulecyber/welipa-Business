@@ -23,6 +23,19 @@ export type ColorTokens = {
   dangerSoft: string;
   focus: string;
   scrim: string;
+  /** Deep brand surface for the business hero card (top → bottom of its gradient). */
+  heroTop: string;
+  heroBottom: string;
+  onHero: string;
+  onHeroMuted: string;
+  heroAccent: string;
+  /** Categorical chart slots, fixed order. Validated with the dataviz palette checks (light + dark). */
+  chart1: string;
+  chart2: string;
+  chart3: string;
+  chart4: string;
+  /** Recessive chart grid lines. */
+  grid: string;
 };
 
 export const lightColors: ColorTokens = {
@@ -45,6 +58,16 @@ export const lightColors: ColorTokens = {
   dangerSoft: '#FAE4E2',
   focus: '#4A1B4F',
   scrim: 'rgba(23,19,28,0.45)',
+  heroTop: '#5A2361',
+  heroBottom: '#34113A',
+  onHero: '#FFFFFF',
+  onHeroMuted: '#E3CFE6',
+  heroAccent: '#E7C8EC',
+  chart1: '#8A4A95',
+  chart2: '#257DE0',
+  chart3: '#00B894',
+  chart4: '#F2A600',
+  grid: '#ECEAEF',
 };
 
 /** Matching dark theme. Values chosen for WCAG AA on `surface` and `background`. */
@@ -68,6 +91,16 @@ export const darkColors: ColorTokens = {
   dangerSoft: '#3E1D1B',
   focus: '#DDBFE1',
   scrim: 'rgba(0,0,0,0.6)',
+  heroTop: '#3E1A45',
+  heroBottom: '#25102A',
+  onHero: '#F7EEF8',
+  onHeroMuted: '#CDB5D2',
+  heroAccent: '#DDBFE1',
+  chart1: '#A865B5',
+  chart2: '#338CED',
+  chart3: '#00A888',
+  chart4: '#D28E05',
+  grid: '#2E2934',
 };
 
 /** 4-point grid. */
@@ -85,7 +118,8 @@ export const space = {
 } as const;
 
 export const radius = {
-  surface: 12,
+  hero: 20,
+  surface: 14,
   control: 10,
   pill: 999,
 } as const;
