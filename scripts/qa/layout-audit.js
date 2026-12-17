@@ -246,6 +246,10 @@ async function run() {
   const summary = [];
   for (const width of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: SCHEME, reducedMotion: 'reduce' });
+    // Audit the pages themselves: mark the one-time Tap to Pay demo notice as already seen.
+    await ctx.addInitScript(() => {
+      if (!localStorage.getItem('welipa.tapdemo')) localStorage.setItem('welipa.tapdemo', JSON.stringify({ state: { items: [], noticeSeen: true }, version: 0 }));
+    });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
