@@ -74,11 +74,11 @@ export function GooglePayLogo({ height }: LogoProps) {
   );
 }
 
-/** Apple Pay acceptance mark: white mark on a black rounded rectangle. */
+/** Apple Pay mark: white mark on a blue rounded rectangle, as in the Tap to Pay design reference. */
 export function ApplePayLogo({ height }: LogoProps) {
   return (
     <Svg width={(height * 640) / 400} height={height} viewBox="0 0 640 400">
-      <Rect x={0} y={0} width={640} height={400} rx={64} fill="#000000" />
+      <Rect x={0} y={0} width={640} height={400} rx={64} fill="#1A73E8" />
       <Svg x={100} y={109} width={440} height={181} viewBox="0 0 512 211">
         <Path
           fill="#FFFFFF"
