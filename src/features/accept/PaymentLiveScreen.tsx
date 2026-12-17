@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -12,11 +13,9 @@ import { useTheme } from '@/theme';
 import { useBranches } from '../me/hooks';
 import { useCancelPayment, usePayment, useRequery } from '../payments/hooks';
 import { channelLabel, customerLabel, methodLabel } from '../payments/names';
-import { PaymentSuccess } from '../payments/PaymentSuccess';
 import { canIssueReceipt } from '../payments/receipt';
 import { presentPayment } from '../payments/status';
 import { Timeline } from '../payments/Timeline';
-import { receiptDate, receiptTime } from '../receipt/model';
 
 function Countdown({ until }: { until: string }) {
   const { t } = useTranslation();
@@ -38,8 +37,13 @@ export function PaymentLiveScreen() {
   const requery = useRequery();
   const cancel = useCancelPayment();
   const p = q.data;
+  // Paid means verified: a verified SUCCESSFUL payment continues on the dedicated success page.
+  const verifiedPaid = !!p && presentPayment(p).moneyReceived && canIssueReceipt(p);
+  useEffect(() => {
+    if (verifiedPaid && p) router.replace(`/payment-success/${p.id}`);
+  }, [verifiedPaid, p, router]);
 
-  if (!p) {
+  if (!p || verifiedPaid) {
     return (
       <Screen title={t('live.title')} back={() => router.replace('/')}>
         {q.isError ? <ErrorState body={errorMessage(q.error, t)} onRetry={() => void q.refetch()} /> : <LoadingRows rows={3} />}
@@ -76,17 +80,7 @@ export function PaymentLiveScreen() {
 
   return (
     <Screen title={methodLabel(p.method, t)} back={waiting ? false : () => router.replace('/')} footer={footer} onRefresh={() => void q.refetch()}>
-      {paid ? (
-        <PaymentSuccess
-          amount={p.amount}
-          currency={p.currency}
-          reference={p.reference}
-          method={channelLabel(p, t)}
-          when={`${receiptDate(p.verification.verifiedAt ?? p.updatedAt)} · ${receiptTime(p.verification.verifiedAt ?? p.updatedAt)}`}
-          demo={p.sandbox}
-          onReceipt={() => router.push(`/receipt/${p.id}`)}
-        />
-      ) : (
+      {paid ? null : (
         <View style={{ alignItems: 'center', gap: space[3], paddingTop: space[2] }}>
           <AppText variant="display" tabular style={{ fontSize: 40, lineHeight: 50 }}>
             {formatMoney(p.amount, p.currency)}

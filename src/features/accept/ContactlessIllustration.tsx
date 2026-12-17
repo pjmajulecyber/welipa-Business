@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useTheme } from '@/theme';
 
@@ -18,8 +18,8 @@ function Waves({ color, scale = 1, width = 3 }: { color: string; scale?: number;
  * Static illustration of a contactless card held against the back of the phone.
  * No motion: the waiting state is told in words, not by pulsing graphics.
  */
-export function ContactlessIllustration({ waiting = false, size = 220 }: { waiting?: boolean; size?: number }) {
-  const { colors } = useTheme();
+export function ContactlessIllustration({ waiting = false, size = 220, badge }: { waiting?: boolean; size?: number; badge?: string }) {
+  const { colors, fonts } = useTheme();
   const wave = waiting ? colors.primary : colors.muted;
   return (
     <View accessible={false} style={{ width: size, height: size * 0.82 }}>
@@ -43,7 +43,25 @@ export function ContactlessIllustration({ waiting = false, size = 220 }: { waiti
           </G>
           <Rect x={12} y={44} width={44} height={5} rx={2.5} fill={colors.onHeroMuted} />
         </G>
+        {badge ? (
+          <G transform="translate(150 6)">
+            <Rect x={0} y={0} width={60} height={22} rx={11} fill={colors.primary} />
+            <SvgText x={30} y={15} fontSize={11} fontFamily={fonts.bold} fontWeight="700" letterSpacing={0.6} fill={colors.onPrimary} textAnchor="middle">
+              {badge}
+            </SvgText>
+          </G>
+        ) : null}
       </Svg>
     </View>
+  );
+}
+
+/** Contactless symbol as an icon (primary colour), for buttons and quick actions. */
+export function ContactlessIcon({ size = 24, color }: { size?: number; color?: string }) {
+  const { colors } = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="-12 -20 40 40">
+      <Waves color={color ?? colors.primary} width={3.2} />
+    </Svg>
   );
 }

@@ -41,6 +41,7 @@ const APP_SCREENS = (ids) => [
   ['payment-live', `/payment/${ids.paid}`],
   ['transaction-detail', `/transactions/${ids.paid}`],
   ['receipt', `/receipt/${ids.paid}`],
+  ['payment-success', `/payment-success/${ids.paid}`],
   ['tap-demo', '/tap-demo?amount=2000'],
   ['counter-qr', '/qr'],
   ['links', '/links'],

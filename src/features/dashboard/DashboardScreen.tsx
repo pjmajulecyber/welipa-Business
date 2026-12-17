@@ -5,10 +5,8 @@ import { Pressable, View } from "react-native";
 
 import { BUSINESS_WIDE_ROLES } from "@/domain/roles";
 import {
-  ActionTile,
   AppText,
   Card,
-  ColumnChart,
   DemoBadge,
   Divider,
   EmptyState,
@@ -16,20 +14,21 @@ import {
   Grid,
   HeroSurface,
   Icon,
+  ListRow,
   LoadingRows,
   MoneyText,
-  Reveal,
   Screen,
   Section,
   ShareBar,
   Skeleton,
   StatTile,
+  IconBadge,
   type IconName,
 } from "@/components";
-import { businessDayKey, formatDayKey, formatRelative } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
+import { businessDayKey, businessTime, dayLabel, formatDayKey, formatRelative } from "@/lib/dates";
+import { formatMoney, toDecimal } from "@/lib/money";
 import { usePrefs } from "@/state/prefs";
-import { useTheme } from "@/theme";
+import { useTheme, type ColorTokens } from "@/theme";
 
 import {
   BranchScopePicker,
@@ -37,17 +36,17 @@ import {
   NotificationsBell,
 } from "../business/shared";
 import {
-  employeeName,
-  useBranches,
-  useEmployees,
   useMe,
   useMerchant,
   usePermissions,
 } from "../me/hooks";
-import { PaymentRow } from "../payments/components";
+import { ContactlessIcon } from "../accept/ContactlessIllustration";
+import { PaymentStatusBadge } from "../payments/components";
 import { useRecentPayments } from "../payments/hooks";
-import { methodLabel } from "../payments/names";
+import { channelLabel, METHOD_ICON, methodLabel } from "../payments/names";
+import { presentPayment } from "../payments/status";
 import { useDashboard } from "./hooks";
+import { SalesLineChart } from "./SalesLineChart";
 
 function greetingKey(now = Date.now()) {
   const h = new Date(now + 180 * 60_000).getUTCHours();
@@ -56,6 +55,66 @@ function greetingKey(now = Date.now()) {
     : h < 17
       ? "dashboard.afternoon"
       : "dashboard.evening";
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+
+/** Quick action as in the reference: icon above a centred label. Static; pressed state only. */
+function QuickAction({ icon, label, onPress }: { icon: IconName | "contactless"; label: string; onPress: () => void }) {
+  const { colors, radius, space } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexGrow: 1,
+        alignItems: "center",
+        justifyContent: "flex-start",
+        gap: space[2],
+        minHeight: 104,
+        paddingHorizontal: space[2],
+        paddingVertical: space[4],
+        borderRadius: radius.surface,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: pressed ? colors.primarySoft : colors.surface,
+      })}
+    >
+      {icon === "contactless" ? <ContactlessIcon size={30} /> : <Icon name={icon} size={30} color="primary" />}
+      <AppText variant="meta" weight="semibold" align="center">
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** One of the three money states inside the sales panel (icon + label + amount, never colour alone). */
+function TodayFigure({ label, icon, accent, amount, currency, first }: { label: string; icon: IconName; accent: keyof ColorTokens; amount: string; currency: string; first?: boolean }) {
+  const { colors, space } = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        alignItems: "center",
+        gap: space[2],
+        paddingHorizontal: space[1],
+        borderLeftWidth: first ? 0 : 1,
+        borderLeftColor: colors.heroLine,
+      }}
+    >
+      <AppText variant="meta" color="onHeroMuted" align="center">
+        {label}
+      </AppText>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 6 }}>
+        <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: colors[accent], alignItems: "center", justifyContent: "center" }}>
+          <Icon name={icon} size={13} color="heroTop" />
+        </View>
+        <MoneyText amount={amount} currency={currency} variant="body" weight="bold" color="onHero" respectHide />
+      </View>
+    </View>
+  );
 }
 
 export function DashboardScreen() {
@@ -67,8 +126,6 @@ export function DashboardScreen() {
   const me = useMe();
   const merchant = useMerchant();
   const perms = usePermissions();
-  const branches = useBranches();
-  const employees = useEmployees(perms.can("MANAGE_TEAM"));
   const role = me.data?.employee.role;
   const wide = !!role && BUSINESS_WIDE_ROLES.includes(role);
   const [scope, setScope] = useState<string | null | undefined>(undefined);
@@ -80,7 +137,7 @@ export function DashboardScreen() {
         ? null
         : (me.data?.employee.branchIds[0] ?? null);
   const dash = useDashboard(effectiveScope, !!me.data);
-  const recent = useRecentPayments(6, effectiveScope);
+  const recent = useRecentPayments(5, effectiveScope);
   const [refreshing, setRefreshing] = useState(false);
 
   const d = dash.data;
@@ -90,11 +147,7 @@ export function DashboardScreen() {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.allSettled([
-        dash.refetch(),
-        recent.refetch(),
-        merchant.refetch(),
-      ]);
+      await Promise.allSettled([dash.refetch(), recent.refetch(), merchant.refetch()]);
     } finally {
       setRefreshing(false);
     }
@@ -104,101 +157,175 @@ export function DashboardScreen() {
     () =>
       (d?.daily ?? []).map((x) => ({
         key: x.date,
-        label:
-          d && x.date === businessDayKey(d.asOf)
-            ? t("time.today")
-            : formatDayKey(x.date, t),
+        label: WEEKDAY.format(new Date(`${x.date}T12:00:00Z`)),
+        full: d && x.date === businessDayKey(d.asOf) ? t("time.today") : formatDayKey(x.date, t),
         value: x.gross,
         count: x.count,
       })),
     [d, t],
   );
 
-  const allActions: {
-    icon: IconName;
-    label: string;
-    go: () => void;
-    show: boolean;
-  }[] = [
-    {
-      icon: "add-circle-outline",
-      label: t("actions.accept"),
-      go: () => router.push("/accept"),
-      show: perms.can("ACCEPT_PAYMENTS"),
-    },
-    {
-      icon: "card-outline",
-      label: t("actions.tapToPay"),
-      go: () =>
-        router.push({
-          pathname: "/accept",
-          params: { method: "CARD_SOFTPOS" },
-        }),
-      show: perms.can("ACCEPT_PAYMENTS"),
-    },
-    {
-      icon: "qr-code-outline",
-      label: t("actions.showQr"),
-      go: () => router.push("/qr"),
-      show: perms.can("ACCEPT_PAYMENTS"),
-    },
-    {
-      icon: "link-outline",
-      label: t("actions.createLink"),
-      go: () => router.push("/links/new"),
-      show: perms.can("MANAGE_PAYMENT_LINKS"),
-    },
-    {
-      icon: "receipt-outline",
-      label: t("actions.transactions"),
-      go: () => router.push("/transactions"),
-      show: perms.seesTransactions,
-    },
-    {
-      icon: "storefront-outline",
-      label: t("actions.branches"),
-      go: () => router.push("/branches"),
-      show: perms.can("MANAGE_BRANCHES"),
-    },
-    {
-      icon: "bar-chart-outline",
-      label: t("actions.reports"),
-      go: () => router.push("/reports"),
-      show: perms.can("VIEW_REPORTS") && !perms.can("MANAGE_BRANCHES"),
-    },
-    {
-      icon: "git-compare-outline",
-      label: t("actions.reconcile"),
-      go: () => router.push("/reconciliation"),
-      show: perms.can("RECONCILE") && !perms.can("ACCEPT_PAYMENTS"),
-    },
+  // Today vs yesterday, from the confirmed daily totals. Hidden when there's nothing to compare.
+  const change = useMemo(() => {
+    const days = d?.daily ?? [];
+    const today = days[days.length - 1];
+    const yesterday = days[days.length - 2];
+    if (!d || !today || !yesterday || toDecimal(yesterday.gross).lte(0)) return null;
+    const pct = toDecimal(d.today.grossSales).minus(yesterday.gross).div(yesterday.gross).times(100);
+    return { up: pct.gte(0), pct: pct.abs().toFixed(0) };
+  }, [d]);
+
+  const payActions: { icon: IconName | "contactless"; label: string; go: () => void; show: boolean }[] = [
+    { icon: "calculator-outline", label: t("dashboard.quick.accept"), go: () => router.push("/accept"), show: perms.can("ACCEPT_PAYMENTS") },
+    { icon: "contactless", label: t("dashboard.quick.tapToPay"), go: () => router.push("/accept/card"), show: perms.can("ACCEPT_PAYMENTS") },
+    { icon: "qr-code-outline", label: t("dashboard.quick.qr"), go: () => router.push("/qr"), show: perms.can("ACCEPT_PAYMENTS") },
+    { icon: "link-outline", label: t("dashboard.quick.link"), go: () => router.push("/links/new"), show: perms.can("MANAGE_PAYMENT_LINKS") },
   ];
-  const actions = allActions.filter((a) => a.show);
+  // People who can't take payments (e.g. accountants) get their own shortcuts instead.
+  const otherActions: { icon: IconName | "contactless"; label: string; go: () => void; show: boolean }[] = [
+    { icon: "receipt-outline", label: t("actions.transactions"), go: () => router.push("/transactions"), show: perms.seesTransactions },
+    { icon: "bar-chart-outline", label: t("actions.reports"), go: () => router.push("/reports"), show: perms.can("VIEW_REPORTS") },
+    { icon: "git-compare-outline", label: t("actions.reconcile"), go: () => router.push("/reconciliation"), show: perms.can("RECONCILE") },
+  ];
+  const visiblePay = payActions.filter((a) => a.show);
+  const actions = (visiblePay.length ? visiblePay : otherActions.filter((a) => a.show)).slice(0, 4);
 
   const name = me.data?.employee.firstName;
   const tradingName = merchant.data?.tradingName ?? "";
-  const dateLine = d
-    ? new Intl.DateTimeFormat("en-GB", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "Africa/Nairobi",
-      }).format(new Date(d.asOf))
+  const todayChip = d
+    ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Nairobi" }).format(new Date(d.asOf))
     : "";
 
   const money = (amount: string) => (
-    <MoneyText
-      amount={amount}
-      currency={currency}
-      variant="subheading"
-      weight="bold"
-      respectHide
-    />
+    <MoneyText amount={amount} currency={currency} variant="subheading" weight="bold" respectHide />
   );
   const tileSkeleton = <Skeleton width={110} height={22} />;
 
-  const metricTiles = [
+  const header = (
+    <View style={{ gap: space[3] }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+        <View
+          aria-hidden
+          style={{ width: 52, height: 52, borderRadius: radius.surface, backgroundColor: colors.heroTop, alignItems: "center", justifyContent: "center" }}
+        >
+          <AppText variant="title" weight="bold" color="onHero" allowFontScaling={false}>
+            W
+          </AppText>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="subheading" weight="bold">
+            {t("dashboard.brand")}
+          </AppText>
+          {tradingName ? (
+            <AppText variant="meta" color="muted">
+              {tradingName}
+            </AppText>
+          ) : null}
+        </View>
+        <NotificationsBell />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("dashboard.openProfile")}
+          onPress={() => router.navigate("/profile")}
+          style={({ pressed }) => ({
+            width: touch,
+            height: touch,
+            borderRadius: radius.pill,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: pressed ? colors.line : colors.primarySoft,
+          })}
+        >
+          <AppText weight="bold" color="primary">
+            {(name ?? "").slice(0, 1).toUpperCase() || "·"}
+          </AppText>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2], rowGap: space[2] }}>
+        <BranchScopePicker value={effectiveScope} onChange={setScope} allowAll={wide} />
+        {todayChip ? (
+          <View
+            accessible
+            accessibilityLabel={t("dashboard.todayChipA11y", { date: todayChip })}
+            style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingVertical: space[1], paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}
+          >
+            <Icon name="calendar-outline" size={16} color="primary" />
+            <AppText variant="meta" weight="semibold">
+              {t("dashboard.todayChip", { date: todayChip })}
+            </AppText>
+          </View>
+        ) : null}
+        <DemoBadge />
+      </View>
+    </View>
+  );
+
+  const overview = (
+    <HeroSurface key="overview" style={{ flexGrow: 1 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
+        <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
+          <AppText weight="semibold" color="onHeroMuted">
+            {isCashier ? t("dashboard.yourSales") : t("dashboard.todaySales")}
+          </AppText>
+          {d ? (
+            <MoneyText amount={d.today.grossSales} currency={currency} variant="display" color="onHero" respectHide style={{ fontSize: 36, lineHeight: 44 }} />
+          ) : (
+            <View style={{ height: 44, justifyContent: "center" }}>
+              <View style={{ width: 180, maxWidth: "100%", height: 28, borderRadius: radius.control, backgroundColor: colors.heroSoft }} />
+            </View>
+          )}
+          {change ? (
+            <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+              <Icon name={change.up ? "arrow-up" : "arrow-down"} size={16} color={change.up ? "heroPositive" : "heroNegative"} />
+              <AppText weight="semibold" color={change.up ? "heroPositive" : "heroNegative"} tabular>
+                {`${change.up ? "+" : "−"}${change.pct}%`}
+              </AppText>
+              <AppText color="onHeroMuted">{t("dashboard.vsYesterday")}</AppText>
+            </View>
+          ) : d ? (
+            <AppText variant="meta" color="onHeroMuted">
+              {t("dashboard.updated", { time: formatRelative(d.asOf, t) })}
+            </AppText>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hide ? t("dashboard.show") : t("dashboard.hide")}
+          onPress={toggleHide}
+          style={({ pressed }) => ({
+            width: 60,
+            height: touch,
+            borderRadius: radius.surface,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: pressed ? colors.heroLine : colors.heroSoft,
+          })}
+        >
+          <Icon name={hide ? "eye-off-outline" : "eye-outline"} size={22} color="onHero" />
+        </Pressable>
+      </View>
+      {d ? (
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.heroLine, paddingTop: space[4], flexDirection: "row" }}>
+          <TodayFigure first label={t("dashboard.successfulLabel")} icon="checkmark" accent="heroPositive" amount={d.today.grossSales} currency={currency} />
+          <TodayFigure label={t("dashboard.pendingLabel")} icon="time-outline" accent="heroWarning" amount={d.today.pendingAmount} currency={currency} />
+          <TodayFigure label={t("dashboard.failedLabel")} icon="close" accent="heroNegative" amount={d.today.failedAmount ?? "0"} currency={currency} />
+        </View>
+      ) : null}
+    </HeroSurface>
+  );
+
+  const quick =
+    actions.length > 0 ? (
+      <Section key="quick" title={t("dashboard.quickActions")}>
+        <Grid minItemWidth={74} maxColumns={4} gap={space[2]}>
+          {actions.map((a) => (
+            <QuickAction key={a.label} icon={a.icon} label={a.label} onPress={a.go} />
+          ))}
+        </Grid>
+      </Section>
+    ) : null;
+
+  const settlementTiles = [
     perms.can("VIEW_SETTLEMENTS") ? (
       <StatTile
         key="awaiting"
@@ -217,429 +344,186 @@ export function DashboardScreen() {
         tone="success"
         label={t("dashboard.lastSettlement")}
         value={
-          d?.lastSettlement ? (
-            money(d.lastSettlement.amount)
-          ) : d ? (
+          d?.lastSettlement ? money(d.lastSettlement.amount) : d ? (
             <AppText variant="subheading" weight="bold" color="muted">
               —
             </AppText>
-          ) : (
-            tileSkeleton
-          )
+          ) : tileSkeleton
         }
         caption={
           d?.lastSettlement
-            ? t("dashboard.settledTo", {
-                destination: d.lastSettlement.destination,
-                when: formatRelative(d.lastSettlement.settledAt, t),
-              })
+            ? t("dashboard.settledTo", { destination: d.lastSettlement.destination, when: formatRelative(d.lastSettlement.settledAt, t) })
             : t("dashboard.noSettlementAccess")
         }
         onPress={() => router.push("/settlements")}
       />
     ) : null,
     <StatTile
-      key="pending"
-      icon="time-outline"
-      tone="pending"
-      label={t("dashboard.pendingPayments")}
-      value={d ? money(d.today.pendingAmount) : tileSkeleton}
-      caption={
-        d
-          ? t("dashboard.pendingCaption", { count: d.today.pending })
-          : undefined
-      }
-      onPress={
-        perms.seesTransactions
-          ? () =>
-              router.push({
-                pathname: "/transactions",
-                params: { status: "pending", period: "today" },
-              })
-          : undefined
-      }
-    />,
-    <StatTile
       key="refunds"
       icon="return-down-back-outline"
       tone="neutral"
       label={t("dashboard.refunds")}
       value={d ? money(d.today.refunds) : tileSkeleton}
-      caption={
-        d
-          ? t("dashboard.refundsCaption", { count: d.today.refundCount })
-          : undefined
-      }
+      caption={d ? t("dashboard.refundsCaption", { count: d.today.refundCount }) : undefined}
     />,
   ].filter(Boolean);
 
-  const header = (
-    <View style={{ gap: space[3] }}>
-      <View
-        style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}
-      >
-        <View
-          aria-hidden
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: radius.control,
-            backgroundColor: colors.heroTop,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <AppText variant="subheading" weight="bold" color="onHero">
-            {tradingName.slice(0, 1).toUpperCase() || "W"}
-          </AppText>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="subheading" weight="bold">
-            {tradingName || " "}
-          </AppText>
-        </View>
-        <NotificationsBell />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("dashboard.openProfile")}
-          onPress={() => router.navigate("/profile")}
-          style={({ pressed }) => ({
-            width: touch,
-            height: touch,
-            borderRadius: radius.pill,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: pressed ? colors.primarySoft : "transparent",
-          })}
-        >
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: radius.pill,
-              backgroundColor: colors.primarySoft,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <AppText variant="meta" weight="bold" color="primary">
-              {(name ?? "").slice(0, 1).toUpperCase() || "·"}
-            </AppText>
+  const analytics = (
+    <Section
+      key="analytics"
+      title={t("dashboard.salesAnalytics")}
+      actionLabel={perms.can("VIEW_REPORTS") ? t("dashboard.fullReport") : undefined}
+      onAction={() => router.push("/reports")}
+    >
+      <Card style={{ gap: space[4], flexGrow: 1 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: space[2] }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+            <Icon name="bar-chart" size={20} color="primary" />
+            <AppText weight="semibold">{t("dashboard.confirmedSales")}</AppText>
           </View>
-        </Pressable>
-      </View>
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          alignItems: "center",
-          columnGap: space[2],
-          rowGap: space[1],
-        }}
-      >
-        <BranchScopePicker
-          value={effectiveScope}
-          onChange={setScope}
-          allowAll={wide}
-        />
-        <DemoBadge />
-      </View>
-    </View>
+          <AppText variant="meta" color="muted">
+            {t("dashboard.last7")}
+          </AppText>
+        </View>
+        {d ? (
+          <>
+            <SalesLineChart data={chart} currency={currency} label={t("dashboard.chartA11y")} />
+            <Divider />
+            <Grid minItemWidth={120} maxColumns={2} gap={space[4]}>
+              {(
+                [
+                  [t("dashboard.last7"), d.week],
+                  [t("dashboard.last30"), d.month],
+                ] as const
+              ).map(([label, v]) => (
+                <View key={label} style={{ gap: 2 }}>
+                  <AppText variant="meta" color="muted">
+                    {label}
+                  </AppText>
+                  <MoneyText amount={v.gross} currency={currency} variant="body" weight="bold" respectHide />
+                  <AppText variant="meta" color="muted">
+                    {t("dashboard.paymentsCount", { count: v.count })}
+                  </AppText>
+                </View>
+              ))}
+            </Grid>
+          </>
+        ) : (
+          <LoadingRows rows={2} />
+        )}
+      </Card>
+    </Section>
   );
 
-  const overview = (
-    <HeroSurface style={{ flexGrow: 1 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "flex-start",
-          gap: space[3],
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-          <AppText variant="meta" weight="semibold" color="onHeroMuted">
-            {isCashier ? t("dashboard.yourSales") : t("dashboard.todaySales")}
-          </AppText>
-          {d ? (
-            <MoneyText
-              amount={d.today.grossSales}
-              currency={currency}
-              variant="display"
-              color="onHero"
-              respectHide
-            />
-          ) : (
-            <View style={{ height: 40, justifyContent: "center" }}>
-              <View
-                style={{
-                  width: 180,
-                  maxWidth: "100%",
-                  height: 28,
-                  borderRadius: radius.control,
-                  backgroundColor: colors.heroSoft,
-                }}
-              />
-            </View>
-          )}
-          <AppText variant="meta" color="onHeroMuted">
-            {d
-              ? t("dashboard.todayMeta", {
-                  count: d.today.successful,
-                  time: formatRelative(d.asOf, t),
-                })
-              : " "}
-          </AppText>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hide ? t("dashboard.show") : t("dashboard.hide")}
-          onPress={toggleHide}
-          style={({ pressed }) => ({
-            width: touch,
-            height: touch,
-            borderRadius: radius.control,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: pressed ? colors.heroLine : colors.heroSoft,
-          })}
-        >
-          <Icon
-            name={hide ? "eye-off-outline" : "eye-outline"}
-            size={20}
-            color="onHero"
+  const byMethod =
+    d && d.byMethod.length > 0 ? (
+      <Section key="byMethod" title={t("dashboard.byMethod")}>
+        <Card style={{ flexGrow: 1 }}>
+          <ShareBar
+            currency={currency}
+            label={t("dashboard.byMethodA11y")}
+            items={d.byMethod.map((m) => ({ key: m.key, label: methodLabel(m.key, t), value: m.gross, count: m.count }))}
           />
-        </Pressable>
-      </View>
-      {d ? (
-        <View
-          style={{
-            borderTopWidth: 1,
-            borderTopColor: colors.heroLine,
-            paddingTop: space[4],
-          }}
-        >
-          <Grid minItemWidth={84} maxColumns={3} gap={space[3]}>
-            {(
-              [
-                [t("dashboard.successful"), d.today.successful],
-                [t("dashboard.pending"), d.today.pending],
-                [t("dashboard.failed"), d.today.failed],
-              ] as const
-            ).map(([label, value]) => (
-              <View
-                key={label}
-                style={{ gap: 2 }}
-                accessible
-                accessibilityLabel={`${label}: ${value}`}
-              >
-                <AppText variant="meta" color="onHeroMuted">
-                  {label}
-                </AppText>
-                <AppText variant="heading" weight="bold" color="onHero" tabular>
-                  {value}
-                </AppText>
+        </Card>
+      </Section>
+    ) : null;
+
+  const recentList = perms.seesTransactions ? (
+    <Section key="recent" title={t("dashboard.recentTransactions")} actionLabel={t("dashboard.viewAll")} onAction={() => router.push("/transactions")}>
+      <Card padded={false} style={{ flexGrow: 1 }}>
+        {recent.isPending ? (
+          <LoadingRows rows={3} />
+        ) : recent.isError ? (
+          <ErrorState onRetry={() => void recent.refetch()} />
+        ) : (recent.data?.items.length ?? 0) === 0 ? (
+          <EmptyState icon="receipt-outline" title={t("dashboard.noRecent")} body={t("dashboard.noRecentBody")} />
+        ) : (
+          recent.data?.items.map((p, i) => {
+            const pres = presentPayment(p);
+            const struck = pres.key === "failed" || pres.key === "cancelled" || pres.key === "expired" || pres.key === "reversed";
+            const when = `${dayLabel(p.createdAt, t)}, ${businessTime(p.createdAt)}`;
+            return (
+              <View key={p.id}>
+                {i > 0 ? <Divider inset={space[4]} /> : null}
+                <ListRow
+                  leading={<IconBadge icon={METHOD_ICON[p.method]} tone={pres.moneyReceived ? "success" : pres.tone === "success" ? "primary" : pres.tone} size={44} />}
+                  title={t("dashboard.paymentTitle", { method: channelLabel(p, t) })}
+                  accessibilityLabel={`${t("dashboard.paymentTitle", { method: channelLabel(p, t) })}, ${formatMoney(p.amount, p.currency)}, ${t(`pstatus.${pres.key}`)}, ${when}`}
+                  onPress={() => router.push(`/transactions/${p.id}`)}
+                  subtitle={
+                    <View style={{ gap: 6 }}>
+                      <AppText variant="meta" color="muted" tabular>
+                        {`#${p.reference}`}
+                      </AppText>
+                      {pres.moneyReceived ? null : <PaymentStatusBadge payment={p} />}
+                    </View>
+                  }
+                  trailing={
+                    <View style={{ alignItems: "flex-end", gap: 2 }}>
+                      <MoneyText
+                        amount={p.amount}
+                        currency={p.currency}
+                        variant="body"
+                        weight="bold"
+                        signed={pres.moneyReceived}
+                        color={pres.moneyReceived ? "success" : struck ? "muted" : "ink"}
+                        respectHide
+                        style={struck ? { textDecorationLine: "line-through" } : undefined}
+                      />
+                      <AppText variant="meta" color="muted" tabular>
+                        {when}
+                      </AppText>
+                    </View>
+                  }
+                />
               </View>
-            ))}
-          </Grid>
-        </View>
-      ) : null}
-      {perms.can("ACCEPT_PAYMENTS") ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/accept")}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: space[2],
-            minHeight: touch,
-            paddingHorizontal: space[4],
-            borderRadius: radius.control,
-            backgroundColor: colors.onHero,
-            opacity: pressed ? 0.88 : 1,
-          })}
-        >
-          <Icon name="add-circle" size={22} color="heroTop" />
-          <AppText weight="bold" color="heroTop">
-            {t("actions.accept")}
-          </AppText>
-        </Pressable>
-      ) : null}
-    </HeroSurface>
-  );
+            );
+          })
+        )}
+      </Card>
+    </Section>
+  ) : null;
+
+  const money2 = settlementTiles.length ? (
+    <Section key="money" title={t("dashboard.moneyStatus")}>
+      <Grid minItemWidth={150} maxColumns={settlementTiles.length > 2 ? 3 : 2}>
+        {settlementTiles}
+      </Grid>
+    </Section>
+  ) : null;
 
   return (
-    <Screen
-      width="wide"
-      header={header}
-      onRefresh={onRefresh}
-      refreshing={refreshing}
-    >
-      {/* 2. Page title and date range */}
+    <Screen width="wide" header={header} onRefresh={onRefresh} refreshing={refreshing}>
       <View style={{ gap: space[1] }}>
         <AppText variant="title" accessibilityRole="header">
-          {t("dashboard.overview")}
+          {name ? `${t(greetingKey(), { name })} 👋` : t("dashboard.overview")}
         </AppText>
-        <AppText color="muted">
-          {[
-            name ? t(greetingKey(), { name }) : null,
-            dateLine ? t("dashboard.range", { date: dateLine }) : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </AppText>
+        <AppText color="muted">{t("dashboard.subtitle")}</AppText>
       </View>
 
       {merchant.data ? <KybBanner merchant={merchant.data} /> : null}
       {dash.isError ? <ErrorState onRetry={() => void dash.refetch()} /> : null}
 
-      {/* 3 + 4. Primary overview, then money states in an aligned grid (side by side on desktop). */}
-      <Reveal>
-        <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
-          {overview}
-          <View style={{ gap: space[3], flexGrow: 1 }}>
-            <Grid minItemWidth={150} maxColumns={2}>
-              {metricTiles}
-            </Grid>
-          </View>
-        </Grid>
-      </Reveal>
+      {/* Sales panel, then quick payment actions (side by side on wide screens). */}
+      <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
+        {[overview, quick].filter(Boolean)}
+      </Grid>
 
-      {/* 5. Quick payment actions */}
-      {actions.length > 0 ? (
-        <Reveal index={1}>
-          <Section title={t("dashboard.quickActions")}>
-            <Grid minItemWidth={150} maxColumns={6}>
-              {actions.slice(0, 6).map((a) => (
-                <ActionTile
-                  key={a.label}
-                  icon={a.icon}
-                  label={a.label}
-                  onPress={a.go}
-                />
-              ))}
-            </Grid>
-          </Section>
-        </Reveal>
+      {/* Sales analytics */}
+      <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
+        {[analytics, byMethod].filter(Boolean)}
+      </Grid>
+
+      {/* Recent transactions, then settlement and refund figures */}
+      {recentList || money2 ? (
+        <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
+          {[recentList, money2].filter(Boolean)}
+        </Grid>
       ) : null}
 
-      {/* 6. Sales analytics */}
-      <Reveal index={2}>
-        <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
-          <Section
-            title={t("dashboard.salesTrend")}
-            actionLabel={
-              perms.can("VIEW_REPORTS") ? t("dashboard.fullReport") : undefined
-            }
-            onAction={() => router.push("/reports")}
-          >
-            <Card style={{ gap: space[4], flexGrow: 1 }}>
-              {d ? (
-                <>
-                  <ColumnChart
-                    data={chart}
-                    currency={currency}
-                    label={t("dashboard.chartA11y")}
-                  />
-                  <Divider />
-                  <Grid minItemWidth={120} maxColumns={2} gap={space[4]}>
-                    {(
-                      [
-                        [t("dashboard.last7"), d.week],
-                        [t("dashboard.last30"), d.month],
-                      ] as const
-                    ).map(([label, v]) => (
-                      <View key={label} style={{ gap: 2 }}>
-                        <AppText variant="meta" color="muted">
-                          {label}
-                        </AppText>
-                        <MoneyText
-                          amount={v.gross}
-                          currency={currency}
-                          variant="body"
-                          weight="bold"
-                          respectHide
-                        />
-                        <AppText variant="meta" color="muted">
-                          {t("dashboard.paymentsCount", { count: v.count })}
-                        </AppText>
-                      </View>
-                    ))}
-                  </Grid>
-                </>
-              ) : (
-                <LoadingRows rows={2} />
-              )}
-            </Card>
-          </Section>
-          {d && d.byMethod.length > 0 ? (
-            <Section title={t("dashboard.byMethod")}>
-              <Card style={{ flexGrow: 1 }}>
-                <ShareBar
-                  currency={currency}
-                  label={t("dashboard.byMethodA11y")}
-                  items={d.byMethod.map((m) => ({
-                    key: m.key,
-                    label: methodLabel(m.key, t),
-                    value: m.gross,
-                    count: m.count,
-                  }))}
-                />
-              </Card>
-            </Section>
-          ) : null}
-        </Grid>
-      </Reveal>
-
-      {/* 7. Recent transactions */}
-      {perms.seesTransactions ? (
-        <Reveal index={3}>
-          <Section
-            title={t("dashboard.recent")}
-            actionLabel={t("common.seeAll")}
-            onAction={() => router.push("/transactions")}
-          >
-            <Card padded={false}>
-              {recent.isPending ? (
-                <LoadingRows rows={3} />
-              ) : recent.isError ? (
-                <ErrorState onRetry={() => void recent.refetch()} />
-              ) : (recent.data?.items.length ?? 0) === 0 ? (
-                <EmptyState
-                  icon="receipt-outline"
-                  title={t("dashboard.noRecent")}
-                  body={t("dashboard.noRecentBody")}
-                />
-              ) : (
-                recent.data?.items.map((p, i) => (
-                  <View key={p.id}>
-                    {i > 0 ? <Divider inset={space[4]} /> : null}
-                    <PaymentRow
-                      payment={p}
-                      branchName={
-                        effectiveScope
-                          ? undefined
-                          : branches.byId.get(p.branchId)?.name
-                      }
-                      cashierName={
-                        employeeName(employees.byId.get(p.cashierId)) ||
-                        undefined
-                      }
-                      onPress={() => router.push(`/transactions/${p.id}`)}
-                      showDay
-                    />
-                  </View>
-                ))
-              )}
-            </Card>
-          </Section>
-        </Reveal>
-      ) : null}
       {d ? (
         <AppText variant="meta" color="muted" align="center">
-          {t("dashboard.footnote", {
-            currency: formatMoney("0", currency).split(" ")[0],
-          })}
+          {t("dashboard.footnote", { currency: formatMoney("0", currency).split(" ")[0] })}
         </AppText>
       ) : null}
     </Screen>

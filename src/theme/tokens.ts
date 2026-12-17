@@ -34,6 +34,10 @@ export type ColorTokens = {
   /** Dividers and quiet fills on the brand panel. */
   heroLine: string;
   heroSoft: string;
+  /** Status accents that read on the brand panel (up/paid, pending, down/failed). */
+  heroPositive: string;
+  heroWarning: string;
+  heroNegative: string;
   /** Categorical chart slots, fixed order. Validated with the dataviz palette checks (light + dark). */
   chart1: string;
   chart2: string;
@@ -75,6 +79,9 @@ export const lightColors: ColorTokens = {
   heroAccent: '#E7C8EC',
   heroLine: 'rgba(255,255,255,0.18)',
   heroSoft: 'rgba(255,255,255,0.10)',
+  heroPositive: '#7EE2B0',
+  heroWarning: '#F6C26B',
+  heroNegative: '#FFA39B',
   chart1: '#8A4A95',
   chart2: '#257DE0',
   chart3: '#00B894',
@@ -114,6 +121,9 @@ export const darkColors: ColorTokens = {
   heroAccent: '#DDBFE1',
   heroLine: 'rgba(255,255,255,0.16)',
   heroSoft: 'rgba(255,255,255,0.08)',
+  heroPositive: '#7EE2B0',
+  heroWarning: '#F6C26B',
+  heroNegative: '#FFA39B',
   chart1: '#A865B5',
   chart2: '#338CED',
   chart3: '#00A888',

@@ -16,6 +16,8 @@ export const DashboardSchema = z.object({
     pending: z.number().int(),
     pendingAmount: AmountSchema,
     failed: z.number().int(),
+    /** Total of today's failed attempts (no money received). Optional for older backends. */
+    failedAmount: AmountSchema.optional(),
     refunds: AmountSchema,
     refundCount: z.number().int(),
   }),

@@ -904,6 +904,7 @@ route('GET', '/dashboard', (ctx) => {
       pending: pendingP.length,
       pendingAmount: sumAmounts(pendingP.map((p) => p.amount)),
       failed: todays.filter((p) => FAILED_STATUSES.includes(p.status)).length,
+      failedAmount: sumAmounts(todays.filter((p) => FAILED_STATUSES.includes(p.status)).map((p) => p.amount)),
       refunds: sumAmounts(refundsToday.map((r) => r.amount)),
       refundCount: refundsToday.length,
     },

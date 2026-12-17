@@ -82,7 +82,8 @@ Layout and visual rules (classic UI, see `docs/design/overlap-findings.md`):
 - Check layouts with `npm run qa:layout` (Playwright bounding-box audit; needs `npm run preview` running).
 
 Motion: navigation, tabs, sheets, dialogs, cards, charts and skeletons do not animate; pressed/focus states
-are immediate. The one prominent animation is `PaymentSuccess` (self-drawing checkmark), shown only for a
+are immediate. The one prominent animation is `SuccessMark` (self-drawing checkmark) on the dedicated Payment Successful
+screen (`/payment-success/[id]`), shown only for a
 verified payment or an approved demo, and static under reduced motion.
 
 Other conventions: all text in `src/i18n/en.json`; every data screen handles loading, empty, error

@@ -1,3 +1,7 @@
-import { TapDemoScreen } from '@/features/tapdemo/TapDemoScreen';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-export default TapDemoScreen;
+/** The demo now lives on the Tap to Pay screen; old links land there. */
+export default function TapDemoRedirect() {
+  const { amount } = useLocalSearchParams<{ amount?: string }>();
+  return <Redirect href={{ pathname: '/accept/card', params: amount ? { amount } : {} }} />;
+}

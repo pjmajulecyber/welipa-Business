@@ -305,7 +305,28 @@
     "evening": "Good evening, {{name}}",
     "overview": "Overview",
     "range": "Today, {{date}}",
-    "openProfile": "Open your profile"
+    "openProfile": "Open your profile",
+    "quick": {
+      "accept": "Accept Payment",
+      "tapToPay": "Tap to Pay",
+      "qr": "Show QR Code",
+      "link": "Create Payment Link"
+    },
+    "brand": "Welipa Business",
+    "todayChip": "Today · {{date}}",
+    "todayChipA11y": "Showing today, {{date}}",
+    "vsYesterday": "vs yesterday",
+    "updated": "Updated {{time}}",
+    "successfulLabel": "Successful",
+    "pendingLabel": "Pending",
+    "failedLabel": "Failed",
+    "salesAnalytics": "Sales Analytics",
+    "confirmedSales": "Confirmed sales",
+    "recentTransactions": "Recent Transactions",
+    "viewAll": "View all",
+    "paymentTitle": "{{method}} payment",
+    "moneyStatus": "Settlements & refunds",
+    "subtitle": "Here’s your business overview for today"
   },
   "payments": {
     "title": "Accept payments",
@@ -382,7 +403,15 @@
       "UNSUPPORTED_PLATFORM": "Tap to Pay currently works on supported Android phones only.",
       "NOT_INTEGRATED": "Card acceptance is waiting for our certified SoftPOS partner. It isn’t live yet.",
       "DEVICE_NOT_APPROVED": "This device hasn’t been approved for card acceptance."
-    }
+    },
+    "subtitle": "Use your phone to accept contactless card payments",
+    "start": "Start Tap to Pay",
+    "supported": "Supported cards",
+    "supportedWhenLive": "Supported cards (once Tap to Pay is live)",
+    "contactless": "Contactless",
+    "secureTitle": "Secure & Trusted",
+    "secureBody": "Powered by Welipa. Card details stay inside the certified card reader software.",
+    "otherWays": "Other ways to get paid now"
   },
   "live": {
     "title": "Payment",
@@ -1268,8 +1297,13 @@
     "reference": "Reference",
     "method": "Payment method",
     "dateTime": "Date and time",
-    "viewReceipt": "View POS receipt",
-    "a11y": "Payment successful, {{amount}} received"
+    "viewReceipt": "View Receipt",
+    "a11y": "Payment successful, {{amount}} received",
+    "status": "Status",
+    "statusVerified": "Verified",
+    "statusDemo": "Demo approved (simulated)",
+    "notConfirmed": "No confirmed payment",
+    "notConfirmedBody": "This page only appears after a payment is confirmed. Check the payment's status in Transactions."
   },
   "tapDemo": {
     "badge": "DEMO MODE",
@@ -1277,7 +1311,7 @@
     "intro": "Practise the Tap to Pay steps. Nothing is charged, no card is read and demo payments are kept apart from your real sales.",
     "start": "Start Demo Payment",
     "tryDemo": "Try the demo instead",
-    "amountLabel": "Amount (KES)",
+    "amountLabel": "Amount ({{currency}})",
     "min": "Enter at least {{amount}}",
     "max": "Demo payments are limited to {{amount}}",
     "waitingTitle": "Waiting for card",
@@ -1301,6 +1335,13 @@
       "DECLINED": "Demo declined"
     },
     "terminal": "DEMO-001",
-    "notLive": "Real Tap to Pay isn’t live on this device. You can still walk through the steps in demo mode."
+    "notLive": "Real Tap to Pay isn’t live on this device. You can still walk through the steps in demo mode.",
+    "enterAmount": "Enter an amount",
+    "modeShort": "Demo Mode",
+    "badgeShort": "DEMO",
+    "noCardRead": "Demo mode: no card is read and nothing is charged.",
+    "infoTitle": "Demo Mode",
+    "infoBody": "This is a simulated payment experience. No real card will be charged.",
+    "notLiveShort": "Real Tap to Pay isn’t live on this device yet."
   }
 }
