@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
-import { DemoBadge } from './DemoBadge';
 import { IconButton } from './IconButton';
 import { useLayout } from './Layout';
 import { OfflineBanner } from './States';
@@ -56,7 +55,6 @@ export function Screen({ eyebrow, title, headerRight, children, footer, onRefres
               {eyebrow}
             </AppText>
           ) : null}
-          <DemoBadge />
         </View>
         {title ? (
           <AppText variant="title" accessibilityRole="header">

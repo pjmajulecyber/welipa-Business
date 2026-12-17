@@ -8,7 +8,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'rea
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApi } from '@/api/ApiProvider';
-import { AppText, Banner, Button, Card, DetailRow, Grid, Icon, IconBadge, IconButton, LoadingRows, MAX_WIDTH, OfflineBanner, Pill, Screen, useLayout } from '@/components';
+import { AppText, Banner, Button, Card, DetailRow, Grid, Icon, IconBadge, IconButton, LoadingRows, MAX_WIDTH, OfflineBanner, Screen, useLayout } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney, toAmountString } from '@/lib/money';
 import { softPos } from '@/softpos';
@@ -19,8 +19,9 @@ import { useCreatePayment, useIdempotencyKey, useSubmitSoftPos } from '../paymen
 import { qk } from '../queryKeys';
 import { receiptDate, receiptTime } from '../receipt/model';
 import { checkDemoAmount, DEMO_CURRENCY, DEMO_MAX, DEMO_MIN, DEMO_PROCESSING_MS, makeDemoTransaction, type DemoTransaction } from '../tapdemo/engine';
-import { useTapDemo } from '../tapdemo/store';
-import { availabilityOf, reasonText } from './availability';
+import { DemoNotice } from '../tapdemo/DemoNotice';
+import { useTapDemo, useTapDemoHydrated } from '../tapdemo/store';
+import { availabilityOf } from './availability';
 import { ApplePayLogo, GooglePayLogo, MastercardLogo, VisaLogo } from './CardNetworkLogos';
 import { TapLineArt } from './ContactlessIllustration';
 
@@ -157,7 +158,7 @@ function TapPage({ dome, children, footer }: { dome: ReactNode; children?: React
 }
 
 /** Supported card networks and wallets, in their own brand colours (white tiles in dark mode). */
-function SupportedCards({ caption }: { caption: string | null }) {
+function SupportedCards() {
   const { t } = useTranslation();
   const { colors, space, radius, scheme } = useTheme();
   const tile = {
@@ -188,11 +189,6 @@ function SupportedCards({ caption }: { caption: string | null }) {
           </View>
         </Grid>
       </View>
-      {caption ? (
-        <AppText variant="meta" color="muted" align="center">
-          {caption}
-        </AppText>
-      ) : null}
     </View>
   );
 }
@@ -208,7 +204,7 @@ export function TapToPayScreen() {
   const router = useRouter();
   const api = useApi();
   const qc = useQueryClient();
-  const { space, colors, radius, fonts } = useTheme();
+  const { space, colors, fonts } = useTheme();
   const { width: winWidth, margin } = useLayout();
   const contentWidth = Math.min(winWidth, MAX_WIDTH + margin * 2) - margin * 2;
   const params = useLocalSearchParams<{ amount?: string; note?: string }>();
@@ -236,6 +232,9 @@ export function TapToPayScreen() {
   const [declined, setDeclined] = useState<DemoTransaction | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const addDemo = useTapDemo((s) => s.add);
+  const noticeSeen = useTapDemo((s) => s.noticeSeen);
+  const ackNotice = useTapDemo((s) => s.ackNotice);
+  const noticeHydrated = useTapDemoHydrated();
   const create = useCreatePayment();
   const submit = useSubmitSoftPos();
   const amount = digits ? toAmountString(digits, currency) : '0';
@@ -267,7 +266,6 @@ export function TapToPayScreen() {
   // The simulated SDK never charges anything, and an unavailable device can't either: both get the
   // DEMO, whose results never reach the payment API or real sales.
   const demo = softPos.simulated || (!loading && blocked);
-  const unavailableReason = localBlocked ? t(`tap.local.${localBlocked}`) : blocked ? (thisDevice?.softposReason ?? reasonText(card, t) ?? null) : null;
 
   const check = checkDemoAmount(digits);
   const amountError = !touched
@@ -353,29 +351,7 @@ export function TapToPayScreen() {
     else router.replace('/');
   };
 
-  const demoPill = demo ? (
-    <View
-      testID="demo-mode-label"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: space[3],
-        paddingVertical: 6,
-        borderRadius: radius.pill,
-        borderWidth: 1,
-        borderColor: colors.heroLine,
-        backgroundColor: colors.heroSoft,
-        flexShrink: 0,
-      }}>
-      <Icon name="flask-outline" size={14} color="onHero" />
-      <AppText variant="meta" weight="semibold" allowFontScaling={false} style={{ color: colors.onHero }}>
-        {t('tapDemo.modeShort')}
-      </AppText>
-    </View>
-  ) : null;
-
-  /** Header row inside the dome: back, page title, Demo Mode. */
+  /** Header row inside the dome: back and page title (the side columns keep the title centred). */
   const domeHeader = (
     <View
       style={{
@@ -397,7 +373,7 @@ export function TapToPayScreen() {
         }}>
         {t('methods.CARD_SOFTPOS')}
       </AppText>
-      <View style={{ minWidth: 48, alignItems: 'flex-end', flexShrink: 0 }}>{demoPill}</View>
+      <View style={{ minWidth: 48 }} />
     </View>
   );
 
@@ -416,26 +392,7 @@ export function TapToPayScreen() {
       <AppText variant="title" align="center" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>
         {t('methods.CARD_SOFTPOS')}
       </AppText>
-      <View style={{ minWidth: 48, alignItems: 'flex-end', flexShrink: 0 }}>
-        {demo ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              paddingHorizontal: space[3],
-              paddingVertical: 6,
-              borderRadius: radius.pill,
-              backgroundColor: colors.primarySoft,
-              flexShrink: 0,
-            }}>
-            <Icon name="flask-outline" size={14} color="primary" />
-            <AppText variant="meta" weight="semibold" color="primary" allowFontScaling={false}>
-              {t('tapDemo.modeShort')}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
+      <View style={{ minWidth: 48 }} />
     </View>
   );
   const artWidth = Math.min(280, contentWidth);
@@ -483,9 +440,11 @@ export function TapToPayScreen() {
             {body}
           </AppText>
         </View>
-        <AppText variant="meta" color="muted" align="center">
-          {demo ? t('tapDemo.noCardRead') : t('tap.security')}
-        </AppText>
+        {demo ? null : (
+          <AppText variant="meta" color="muted" align="center">
+            {t('tap.security')}
+          </AppText>
+        )}
       </TapPage>
     );
   }
@@ -503,7 +462,6 @@ export function TapToPayScreen() {
         }>
         <View style={{ alignItems: 'center', gap: space[3], paddingTop: space[2] }}>
           <Icon name="close-circle" size={80} color="danger" />
-          <Pill label={t('tapDemo.badge')} tone="pending" icon="flask-outline" />
           <AppText variant="title" align="center" accessibilityRole="header" accessibilityLiveRegion="polite">
             {t('tapDemo.failedTitle')}
           </AppText>
@@ -570,9 +528,9 @@ export function TapToPayScreen() {
         </>
       )}
 
-      <SupportedCards caption={demo ? t('tap.acceptedWhenLive') : null} />
+      <SupportedCards />
 
-      {demo && ready ? <Banner tone="info" icon="information-circle" title={t('tapDemo.infoTitle')} body={`${t('tapDemo.infoBody')} ${unavailableReason ?? t('tapDemo.notLiveShort')}`} /> : null}
+      <DemoNotice visible={demo && ready && noticeHydrated && !noticeSeen} onAcknowledge={ackNotice} />
 
       {demo ? (
         <View style={{ gap: space[2] }}>

@@ -78,7 +78,6 @@ export function StaticQrScreen() {
           </View>
         </Reveal>
       ) : null}
-      {q.data?.sandbox ? <Banner tone="pending" icon="flask-outline" body={t('qr.demo')} /> : null}
       <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
         <Icon name="information-circle-outline" color="muted" />
         <AppText variant="meta" color="muted" style={{ flex: 1 }}>

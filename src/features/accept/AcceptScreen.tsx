@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
 import type { PaymentMethod } from '@/api/schemas';
-import { AmountPad, AppText, Banner, Button, Card, Chip, Divider, IconBadge, ListRow, Pill, Reveal, Screen, TextField } from '@/components';
+import { AmountPad, AppText, Banner, Button, Card, Chip, Divider, IconBadge, ListRow, Reveal, Screen, TextField } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { compare, formatMoney, toAmountString } from '@/lib/money';
 import { formatE164, normalizePhone } from '@/lib/phone';
@@ -149,7 +149,6 @@ export function AcceptScreen() {
                   onPress={() => choose(m)}
                   disabled={!openable}
                   accessibilityHint={reason ?? undefined}
-                  trailing={a?.available && a.sandbox ? <Pill label={t('common.demoData')} tone="pending" /> : undefined}
                   chevron={openable}
                 />
               </Reveal>

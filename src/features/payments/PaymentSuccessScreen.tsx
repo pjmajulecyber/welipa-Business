@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, DetailRow, EmptyState, ErrorState, LoadingRows, Pill, Screen } from '@/components';
+import { AppText, Button, Card, DetailRow, EmptyState, ErrorState, LoadingRows, Screen } from '@/components';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney } from '@/lib/money';
 import { useTheme } from '@/theme';
@@ -34,11 +34,6 @@ function Confirmation({ c }: { c: Confirmed }) {
       }>
       <View style={{ alignItems: 'center', gap: space[4], paddingTop: space[6] }}>
         <SuccessMark label={t('success.a11y', { amount: money })} size={112} />
-        {c.demo ? (
-          <View style={{ alignItems: 'center' }} testID="demo-mode-label">
-            <Pill label={t('tapDemo.badge')} tone="pending" icon="flask-outline" />
-          </View>
-        ) : null}
         <AppText variant="display" align="center" accessibilityRole="header" accessibilityLiveRegion="polite" style={{ fontSize: 34, lineHeight: 42 }}>
           {t('success.title')}
         </AppText>
@@ -57,11 +52,6 @@ function Confirmation({ c }: { c: Confirmed }) {
         <DetailRow label={t('success.dateTime')} value={`${receiptDate(c.at)} · ${receiptTime(c.at)}`} />
         <DetailRow label={t('success.status')} value={c.demo ? t('success.statusDemo') : t('success.statusVerified')} />
       </Card>
-      {c.demo ? (
-        <AppText variant="meta" color="muted" align="center">
-          {t('tapDemo.historyBody')}
-        </AppText>
-      ) : null}
     </Screen>
   );
 }

@@ -76,8 +76,6 @@ export function LinkDetailScreen() {
         </HeroSurface>
       </Reveal>
 
-      {link.sandbox ? <Banner tone="pending" icon="flask-outline" body={t('links.demo')} /> : null}
-
       {active ? (
         <Reveal index={1}>
           <Card style={{ gap: space[3] }}>

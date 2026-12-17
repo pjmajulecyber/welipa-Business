@@ -1347,6 +1347,10 @@
     "noCardRead": "Demo mode: no card is read and nothing is charged.",
     "infoTitle": "Demo Mode",
     "infoBody": "This is a simulated payment experience. No real card will be charged.",
-    "notLiveShort": "Real Tap to Pay isn’t live on this device yet."
+    "notLiveShort": "Real Tap to Pay isn’t live on this device yet.",
+    "noticeTitle": "You’re in Demo Mode",
+    "noticeBody": "Explore the Tap to Pay experience using simulated transactions. No real card payment will be processed.",
+    "noticeGotIt": "Got it",
+    "noticeContinue": "Continue"
   }
 }

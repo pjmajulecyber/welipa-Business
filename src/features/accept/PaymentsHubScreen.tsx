@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { PaymentMethod } from '@/api/schemas';
-import { AppText, Banner, Card, Divider, ErrorState, Icon, IconBadge, ListRow, LoadingRows, Pill, PressableScale, Reveal, Screen, SectionHeader } from '@/components';
+import { AppText, Card, Divider, ErrorState, Icon, IconBadge, ListRow, LoadingRows, Pill, PressableScale, Reveal, Screen, SectionHeader } from '@/components';
 import { useTheme } from '@/theme';
 
 import { BranchScopePicker, NotificationsBell } from '../business/shared';
@@ -21,7 +21,6 @@ export function PaymentsHubScreen() {
   const setBranch = useSetActiveBranch();
   const caps = useCapabilities(active.id);
   const links = useLinks('ACTIVE', perms.can('MANAGE_PAYMENT_LINKS'));
-  const sandbox = caps.data?.methods.some((m) => m.sandbox);
 
   const open = (m: PaymentMethod) => {
     if (m === 'PAYMENT_LINK') router.push('/links');
@@ -54,7 +53,6 @@ export function PaymentsHubScreen() {
         </Reveal>
       ) : null}
 
-      {sandbox ? <Banner tone="pending" icon="flask-outline" title={t('payments.sandboxTitle')} body={t('payments.sandboxBody')} /> : null}
 
       <SectionHeader title={t('payments.methods')} />
       {caps.isPending ? (

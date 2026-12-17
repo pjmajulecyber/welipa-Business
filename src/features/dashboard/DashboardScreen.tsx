@@ -7,7 +7,6 @@ import { BUSINESS_WIDE_ROLES } from "@/domain/roles";
 import {
   AppText,
   Card,
-  DemoBadge,
   Divider,
   EmptyState,
   ErrorState,
@@ -255,7 +254,6 @@ export function DashboardScreen() {
             </AppText>
           </View>
         ) : null}
-        <DemoBadge />
       </View>
     </View>
   );

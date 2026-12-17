@@ -2,7 +2,6 @@ export * from './AppText';
 export * from './Banner';
 export * from './Button';
 export * from './Card';
-export * from './DemoBadge';
 export * from './Divider';
 export * from './Icon';
 export * from './IconButton';

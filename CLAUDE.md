@@ -62,9 +62,12 @@ Screens → feature hooks → `useApi()` → `ApiClient`. Screens never import `
 8. Reconciliation is append-only: actions add audit entries; payment records are never edited.
 9. Permissions are enforced by the backend on every call; the UI only hides/disables. Cashiers
    never see settlement figures or change settlement accounts.
-10. Mock/demo integrations are labelled (Demo data badge, demo QR/link banners). Never claim live payments work.
+10. No persistent demo badges, banners or labels in the UI. Demo Mode is explained once, by the dismissible
+    `DemoNotice` on Tap to Pay (acknowledgement stored with the demo state). Records keep their marking:
+    demo/sandbox transactions, receipts, statuses ("Demo approved (simulated)"), `DEMO-` references and printed or
+    exported documents always identify simulated data. Never claim live payments work.
 11. The Tap to Pay demo (`src/features/tapdemo`) never calls the payment API or reads a card. Its results live
-    in their own device-local store, always say DEMO, and are never counted in sales, settlements or reports.
+    in their own device-local store, are marked DEMO in records and receipts, and are never counted in sales, settlements or reports.
 12. Receipts are POS payment receipts, never invoices: only for verified SUCCESSFUL payments (or an approved,
     DEMO-marked demo). Auth codes and masked cards come only from the backend; nothing is invented.
     Printing prints the receipt document only (`printHtml`), never the app screen.
