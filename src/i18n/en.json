@@ -326,7 +326,15 @@
     "viewAll": "View all",
     "paymentTitle": "{{method}} payment",
     "moneyStatus": "Settlements & refunds",
-    "subtitle": "Here’s your business overview for today"
+    "subtitle": "Here’s your business overview for today",
+    "todayPayments": "Today’s Payments",
+    "yourPayments": "Your payments today",
+    "seeAll": "See all",
+    "secureTitle": "Secure. Reliable. Always.",
+    "secureBody": "Your business, our priority.",
+    "secureA11y": "Secure. Reliable. Always. Open your profile and security settings",
+    "businessA11y": "{{name}}, open business profile",
+    "updatedTrend": "{{change}} vs yesterday"
   },
   "payments": {
     "title": "Accept payments",

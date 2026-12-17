@@ -11,7 +11,6 @@ import {
   EmptyState,
   ErrorState,
   Grid,
-  HeroSurface,
   Icon,
   ListRow,
   LoadingRows,
@@ -71,8 +70,8 @@ function QuickAction({ icon, label, onPress }: { icon: IconName | "contactless";
         alignItems: "center",
         justifyContent: "flex-start",
         gap: space[2],
-        minHeight: 104,
-        paddingHorizontal: space[2],
+        minHeight: 112,
+        paddingHorizontal: space[1],
         paddingVertical: space[4],
         borderRadius: radius.surface,
         borderWidth: 1,
@@ -80,7 +79,7 @@ function QuickAction({ icon, label, onPress }: { icon: IconName | "contactless";
         backgroundColor: pressed ? colors.primarySoft : colors.surface,
       })}
     >
-      {icon === "contactless" ? <ContactlessIcon size={30} /> : <Icon name={icon} size={30} color="primary" />}
+      {icon === "contactless" ? <ContactlessIcon size={34} /> : <Icon name={icon} size={34} color="primary" />}
       <AppText variant="meta" weight="semibold" align="center">
         {label}
       </AppText>
@@ -88,30 +87,30 @@ function QuickAction({ icon, label, onPress }: { icon: IconName | "contactless";
   );
 }
 
-/** One of the three money states inside the sales panel (icon + label + amount, never colour alone). */
-function TodayFigure({ label, icon, accent, amount, currency, first }: { label: string; icon: IconName; accent: keyof ColorTokens; amount: string; currency: string; first?: boolean }) {
-  const { colors, space } = useTheme();
+/** One of the three money states under the overview: coloured icon disc, label, amount (never colour alone). */
+function StatusTile({ label, icon, accent, glyph = "onPrimary", amount, currency }: { label: string; icon: IconName; accent: keyof ColorTokens; glyph?: keyof ColorTokens; amount: string; currency: string }) {
+  const { colors, space, radius } = useTheme();
   return (
     <View
       style={{
-        flex: 1,
-        minWidth: 0,
+        flexGrow: 1,
         alignItems: "center",
         gap: space[2],
-        paddingHorizontal: space[1],
-        borderLeftWidth: first ? 0 : 1,
-        borderLeftColor: colors.heroLine,
+        paddingHorizontal: space[2],
+        paddingVertical: space[4],
+        borderRadius: radius.surface,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: colors.surface,
       }}
     >
-      <AppText variant="meta" color="onHeroMuted" align="center">
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors[accent], alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={18} color={glyph} />
+      </View>
+      <AppText variant="meta" weight="medium" align="center">
         {label}
       </AppText>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: colors[accent], alignItems: "center", justifyContent: "center" }}>
-          <Icon name={icon} size={13} color="heroTop" />
-        </View>
-        <MoneyText amount={amount} currency={currency} variant="body" weight="bold" color="onHero" respectHide />
-      </View>
+      <MoneyText amount={amount} currency={currency} variant="body" weight="bold" respectHide />
     </View>
   );
 }
@@ -205,20 +204,30 @@ export function DashboardScreen() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
         <View
           aria-hidden
-          style={{ width: 52, height: 52, borderRadius: radius.surface, backgroundColor: colors.heroTop, alignItems: "center", justifyContent: "center" }}
+          style={{ width: 56, height: 56, borderRadius: radius.surface, backgroundColor: colors.heroTop, alignItems: "center", justifyContent: "center" }}
         >
           <AppText variant="title" weight="bold" color="onHero" allowFontScaling={false}>
             W
           </AppText>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="subheading" weight="bold">
+          <AppText variant="heading" weight="bold">
             {t("dashboard.brand")}
           </AppText>
           {tradingName ? (
-            <AppText variant="meta" color="muted">
-              {tradingName}
-            </AppText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("dashboard.businessA11y", { name: tradingName })}
+              onPress={() => router.push("/business-profile")}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: space[1], alignSelf: "flex-start", maxWidth: "100%", opacity: pressed ? 0.6 : 1 })}
+            >
+              <AppText color="muted" style={{ flexShrink: 1 }}>
+                {tradingName}
+              </AppText>
+              <View style={{ height: 24, justifyContent: "center" }}>
+                <Icon name="chevron-down" size={16} color="ink" />
+              </View>
+            </Pressable>
           ) : null}
         </View>
         <NotificationsBell />
@@ -258,32 +267,35 @@ export function DashboardScreen() {
     </View>
   );
 
+  const trend = change ? `${change.up ? "+" : "−"}${change.pct}%` : null;
   const overview = (
-    <HeroSurface key="overview" style={{ flexGrow: 1 }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
-        <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-          <AppText weight="semibold" color="onHeroMuted">
-            {isCashier ? t("dashboard.yourSales") : t("dashboard.todaySales")}
+    <View key="overview" style={{ gap: space[3], flexGrow: 1 }}>
+      <View style={{ borderRadius: radius.surface, backgroundColor: colors.primarySoft, padding: space[6], flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
+        <View style={{ flex: 1, minWidth: 0, gap: space[2] }}>
+          <AppText variant="subheading" weight="medium" color="muted">
+            {isCashier ? t("dashboard.yourPayments") : t("dashboard.todayPayments")}
           </AppText>
           {d ? (
-            <MoneyText amount={d.today.grossSales} currency={currency} variant="display" color="onHero" respectHide style={{ fontSize: 36, lineHeight: 44 }} />
+            <MoneyText amount={d.today.grossSales} currency={currency} variant="display" respectHide style={{ fontSize: 40, lineHeight: 48 }} />
           ) : (
-            <View style={{ height: 44, justifyContent: "center" }}>
-              <View style={{ width: 180, maxWidth: "100%", height: 28, borderRadius: radius.control, backgroundColor: colors.heroSoft }} />
+            <View style={{ height: 48, justifyContent: "center" }}>
+              <Skeleton width={200} height={32} />
             </View>
           )}
-          {change ? (
-            <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-              <Icon name={change.up ? "arrow-up" : "arrow-down"} size={16} color={change.up ? "heroPositive" : "heroNegative"} />
-              <AppText weight="semibold" color={change.up ? "heroPositive" : "heroNegative"} tabular>
-                {`${change.up ? "+" : "−"}${change.pct}%`}
-              </AppText>
-              <AppText color="onHeroMuted">{t("dashboard.vsYesterday")}</AppText>
+          {d ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: change && !change.up ? colors.danger : colors.success, alignItems: "center", justifyContent: "center" }}>
+                <Icon name={change ? (change.up ? "arrow-up" : "arrow-down") : "refresh"} size={16} color="onPrimary" />
+              </View>
+              <View style={{ flexShrink: 1 }}>
+                <AppText weight="medium">{t("dashboard.updated", { time: formatRelative(d.asOf, t) })}</AppText>
+                {trend ? (
+                  <AppText variant="meta" color="muted" tabular>
+                    {t("dashboard.updatedTrend", { change: trend })}
+                  </AppText>
+                ) : null}
+              </View>
             </View>
-          ) : d ? (
-            <AppText variant="meta" color="onHeroMuted">
-              {t("dashboard.updated", { time: formatRelative(d.asOf, t) })}
-            </AppText>
           ) : null}
         </View>
         <Pressable
@@ -291,30 +303,30 @@ export function DashboardScreen() {
           accessibilityLabel={hide ? t("dashboard.show") : t("dashboard.hide")}
           onPress={toggleHide}
           style={({ pressed }) => ({
-            width: 60,
+            width: touch,
             height: touch,
-            borderRadius: radius.surface,
+            borderRadius: radius.pill,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: pressed ? colors.heroLine : colors.heroSoft,
+            backgroundColor: pressed ? colors.line : colors.surface,
           })}
         >
-          <Icon name={hide ? "eye-off-outline" : "eye-outline"} size={22} color="onHero" />
+          <Icon name={hide ? "eye-off-outline" : "eye-outline"} size={22} color="primary" />
         </Pressable>
       </View>
       {d ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.heroLine, paddingTop: space[4], flexDirection: "row" }}>
-          <TodayFigure first label={t("dashboard.successfulLabel")} icon="checkmark" accent="heroPositive" amount={d.today.grossSales} currency={currency} />
-          <TodayFigure label={t("dashboard.pendingLabel")} icon="time-outline" accent="heroWarning" amount={d.today.pendingAmount} currency={currency} />
-          <TodayFigure label={t("dashboard.failedLabel")} icon="close" accent="heroNegative" amount={d.today.failedAmount ?? "0"} currency={currency} />
-        </View>
+        <Grid minItemWidth={96} maxColumns={3} gap={space[3]}>
+          <StatusTile key="ok" label={t("dashboard.successfulLabel")} icon="checkmark" accent="success" amount={d.today.grossSales} currency={currency} />
+          <StatusTile key="pending" label={t("dashboard.pendingLabel")} icon="time-outline" accent="heroWarning" glyph="receiptInk" amount={d.today.pendingAmount} currency={currency} />
+          <StatusTile key="failed" label={t("dashboard.failedLabel")} icon="close" accent="danger" amount={d.today.failedAmount ?? "0"} currency={currency} />
+        </Grid>
       ) : null}
-    </HeroSurface>
+    </View>
   );
 
   const quick =
     actions.length > 0 ? (
-      <Section key="quick" title={t("dashboard.quickActions")}>
+      <Section key="quick" title={t("dashboard.quickActions")} actionLabel={perms.can("ACCEPT_PAYMENTS") ? t("dashboard.seeAll") : undefined} onAction={() => router.navigate("/payments")}>
         <Grid minItemWidth={74} maxColumns={4} gap={space[2]}>
           {actions.map((a) => (
             <QuickAction key={a.label} icon={a.icon} label={a.label} onPress={a.go} />
@@ -493,10 +505,12 @@ export function DashboardScreen() {
   return (
     <Screen width="wide" header={header} onRefresh={onRefresh} refreshing={refreshing}>
       <View style={{ gap: space[1] }}>
-        <AppText variant="title" accessibilityRole="header">
+        <AppText variant="display" accessibilityRole="header" style={{ fontSize: 30, lineHeight: 38 }}>
           {name ? `${t(greetingKey(), { name })} 👋` : t("dashboard.overview")}
         </AppText>
-        <AppText color="muted">{t("dashboard.subtitle")}</AppText>
+        <AppText variant="subheading" weight="regular" color="muted">
+          {t("dashboard.subtitle")}
+        </AppText>
       </View>
 
       {merchant.data ? <KybBanner merchant={merchant.data} /> : null}
@@ -506,6 +520,33 @@ export function DashboardScreen() {
       <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
         {[overview, quick].filter(Boolean)}
       </Grid>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("dashboard.secureA11y")}
+        onPress={() => router.navigate("/profile")}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space[3],
+          padding: space[4],
+          borderRadius: radius.surface,
+          backgroundColor: colors.successSoft,
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <Icon name="shield-checkmark" size={36} color="success" />
+        <View style={{ width: 1, alignSelf: "stretch", backgroundColor: colors.success, opacity: 0.4 }} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <AppText weight="bold" color="success">
+            {t("dashboard.secureTitle")}
+          </AppText>
+          <AppText variant="meta">{t("dashboard.secureBody")}</AppText>
+        </View>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.success, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="chevron-forward" size={20} color="onPrimary" />
+        </View>
+      </Pressable>
 
       {/* Sales analytics */}
       <Grid minItemWidth={440} maxColumns={2} gap={layout.sectionGap}>
