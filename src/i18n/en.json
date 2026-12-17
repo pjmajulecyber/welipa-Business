@@ -411,7 +411,12 @@
     "contactless": "Contactless",
     "secureTitle": "Secure & Trusted",
     "secureBody": "Powered by Welipa. Card details stay inside the certified card reader software.",
-    "otherWays": "Other ways to get paid now"
+    "otherWays": "Other ways to get paid now",
+    "cardWord": "PAY",
+    "supportedCards": "Supported Cards",
+    "acceptedWhenLive": "Accepted once Tap to Pay is live on this device.",
+    "logosLabel": "Visa, Mastercard, Google Pay and Apple Pay",
+    "amountEntry": "Amount in {{currency}}"
   },
   "live": {
     "title": "Payment",
