@@ -55,7 +55,42 @@ def _simulated(kind: str):
     return {"mobile_money": SandboxMobileMoney, "card": SandboxSoftPos, "qr": SandboxQr}[kind]()
 
 
+def daraja_sandbox_config(merchant, provider: Provider) -> MerchantProviderConfig:
+    """PAYMENT_MODE=daraja_sandbox: the merchant's own sandbox configuration, credentials read from the
+    environment (never copied into the database). Created on first use; a merchant's own credentials win."""
+    from integrations.daraja.credentials import ENVIRONMENT, missing_environment
+
+    missing = missing_environment()
+    if missing:
+        raise Unavailable("INTEGRATION_PENDING", "M-Pesa sandbox is not configured on the server (" + ", ".join(missing) + " missing).")
+    cfg, _ = MerchantProviderConfig.objects.get_or_create(
+        merchant=merchant,
+        provider=provider,
+        branch=None,
+        defaults={
+            "mode": M.PROVIDER_SANDBOX,
+            "status": MerchantProviderConfig.Status.ACTIVE,
+            "shortcode": settings.DARAJA_SANDBOX["shortcode"],
+            "shortcode_type": MerchantProviderConfig.ShortcodeType.PAYBILL,
+            "extra": {"credentials": ENVIRONMENT},
+        },
+    )
+    return cfg
+
+
 def resolve(merchant, provider: Provider, kind: str, branch=None) -> Resolved:
+    if settings.PAYMENT_MODE == "daraja_sandbox" and provider.integration == Provider.Integration.DARAJA and kind == "mobile_money":
+        # Real Safaricom sandbox only: M-Pesa is never simulated in this mode.
+        if provider.status == Provider.Status.SUSPENDED:
+            raise Unavailable("INTEGRATION_PENDING", f"{provider.label} is suspended.")
+        if settings.WELIPA_ENV == "production":
+            raise Unavailable("INTEGRATION_PENDING", "Sandbox payments are not allowed in production.")
+        cfg = config_for(merchant, provider, branch)
+        if cfg is None or cfg.mode == M.SIMULATED:
+            cfg = daraja_sandbox_config(merchant, provider)
+        if cfg.mode != M.PROVIDER_SANDBOX or cfg.status != MerchantProviderConfig.Status.ACTIVE:
+            raise Unavailable("INTEGRATION_PENDING", f"{provider.label} sandbox set-up for this business is not active.")
+        return Resolved(provider, cfg, _adapter(provider, kind, True), True)
     if provider.status == Provider.Status.SUSPENDED:
         raise Unavailable("INTEGRATION_PENDING", f"{provider.label} is suspended.")
     if provider.health == Provider.Health.DOWN:

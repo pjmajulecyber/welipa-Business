@@ -20,6 +20,9 @@ if WELIPA_ENV == "production" and OTP_DELIVERY != "sms":  # noqa: F405
 if not PUBLIC_BASE_URL.startswith("https://"):  # noqa: F405
     raise ImproperlyConfigured("PUBLIC_BASE_URL must be HTTPS so providers can call back securely")
 
+if WELIPA_ENV == "production" and PAYMENT_MODE != "mock":  # noqa: F405
+    raise ImproperlyConfigured("PAYMENT_MODE=daraja_sandbox is not allowed in production")
+
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
 SECURE_HSTS_SECONDS = 31536000

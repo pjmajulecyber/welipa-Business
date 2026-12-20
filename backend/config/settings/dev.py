@@ -1,4 +1,21 @@
 import os
+from pathlib import Path
+
+
+def _load_dotenv(path: Path) -> None:
+    """Development only: KEY=VALUE lines from backend/.env, never overriding the real environment.
+    Values are never logged. Staging/production take secrets from the platform's secret manager."""
+    if not path.is_file():
+        return
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 os.environ.setdefault("DJANGO_SECRET_KEY", "dev-only-insecure-secret-key-change-me")
 os.environ.setdefault("JWT_SIGNING_KEY", "dev-only-insecure-jwt-key-change-me-please")

@@ -26,6 +26,21 @@ integration cannot be marked live.
 | T-Kash | `PLANNED` | — | API access and contract. |
 | Tanzania, Uganda, Rwanda providers (M-Pesa TZ, Airtel TZ, Mixx by Yas, HaloPesa, CRDB, NMB, MTN MoMo) | `PLANNED` | Registry records only; markets switched off | Market launch decision, licences, contracts and adapters. |
 
+## Daraja sandbox mode (`PAYMENT_MODE=daraja_sandbox`)
+
+- Credentials come from `DARAJA_*` in `backend/.env` (development) or the secret manager; they are never
+  copied into the database, logged or returned. `python manage.py daraja_check` verifies presence (names
+  only) and OAuth.
+- Each merchant gets its own `PROVIDER_SANDBOX` configuration on first use that points at those
+  environment credentials. A merchant's own configuration takes precedence.
+- M-Pesa is never simulated in this mode: missing settings make M-Pesa unavailable with the reason.
+  Other methods keep their current behaviour. `PAYMENT_MODE=mock` keeps full simulation.
+- Refused in production (settings fail to start); `DARAJA_ENVIRONMENT` must be `sandbox`.
+- Callback path: `/api/v1/payments/daraja/callback/{paymentId}/{secret}` (Daraja rejects URLs containing
+  "mpesa"/"safaricom"; the earlier `/callbacks/mpesa/stk/...` route still works).
+- The Daraja app must be subscribed to **M-Pesa Express Sandbox**. Without it, OAuth succeeds but STK Push
+  and STK Query answer `404.001.03 Invalid Access Token` (seen on 2026-12-20; other products accepted the same token).
+
 ## Daraja specifics
 
 - **Credentials are per merchant** (`MerchantProviderConfig`), encrypted at rest, write-only through

@@ -116,7 +116,9 @@ def test_stk_push_request_is_correct_and_ack_is_not_payment(biz, daraja):
         assert sent["BusinessShortCode"] == "174379" and sent["TransactionType"] == "CustomerPayBillOnline"
         assert sent["PartyA"] == "254712345678" and sent["PhoneNumber"] == "254712345678" and sent["Amount"] == 1500
         assert base64.b64decode(sent["Password"]).decode() == f"174379pk_test_passkey_abcd{sent['Timestamp']}"
-        assert sent["CallBackURL"].startswith("http") and f"/callbacks/mpesa/stk/{p['id']}/" in sent["CallBackURL"]
+        assert sent["CallBackURL"].startswith("http") and f"/payments/daraja/callback/{p['id']}/" in sent["CallBackURL"]
+        # Daraja refuses callback URLs containing these words.
+        assert not any(w in sent["CallBackURL"].lower() for w in ("mpesa", "m-pesa", "safaricom"))
         assert "PIN" not in json.dumps(sent).upper().replace("PHONENUMBER", "")
         # Accepted for processing ≠ paid.
         assert p["status"] == "AWAITING_CONFIRMATION" and p["verification"]["verified"] is False and p["receiptId"] is None

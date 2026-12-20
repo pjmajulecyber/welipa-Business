@@ -25,6 +25,8 @@ urlpatterns = [
     path("public/links/<str:slug>", views.PublicLinkView.as_view()),
     path("public/links/<str:slug>/pay", views.PublicLinkPayView.as_view()),
     # Provider callbacks
-    path("callbacks/mpesa/stk/<uuid:pid>/<str:token>", views.StkCallbackView.as_view()),
+    path("payments/daraja/callback/<uuid:pid>/<str:token>", views.StkCallbackView.as_view()),
+    path("payments/daraja/callback/<uuid:pid>/<str:token>/", views.StkCallbackView.as_view()),
+    path("callbacks/mpesa/stk/<uuid:pid>/<str:token>", views.StkCallbackView.as_view()),  # earlier path, kept
     path("callbacks/mpesa/c2b/<uuid:config_id>/<str:token>/<str:kind>", views.C2BView.as_view()),
 ]

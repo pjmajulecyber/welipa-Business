@@ -17,6 +17,13 @@ RESULT_CODES = {
     "1019": ("FAILED", "EXPIRED", "The request expired before the customer responded."),
     "9999": ("FAILED", "PROVIDER_ERROR", "M-Pesa could not complete the request."),
 }
+# STK Push request refused before any prompt was sent (no money moved), in words a cashier can act on.
+REQUEST_ERRORS = {
+    "404.001.03": "M-Pesa did not accept WELIPA's access for this business. No prompt was sent. Use another payment method.",
+    "400.002.02": "M-Pesa rejected the request details. No prompt was sent.",
+    "500.001.1001": "M-Pesa is busy with another request for this customer. Wait a moment, then try again.",
+    "500.003.02": "M-Pesa is receiving too many requests. Wait a moment, then try again.",
+}
 # STK query: "The transaction is being processed".
 STILL_PROCESSING = {"500.001.1001"}
 
@@ -53,11 +60,9 @@ class DarajaAdapter(MobileMoneyAdapter):
             return InitResult(
                 True, data["CheckoutRequestID"], data.get("MerchantRequestID", ""), data.get("CustomerMessage", ""), _redact(data)
             )
-        raise ProviderError(
-            str(data.get("errorCode") or data.get("ResponseCode") or "REJECTED"),
-            data.get("errorMessage") or data.get("ResponseDescription") or "M-Pesa refused the request.",
-            _redact(data),
-        )
+        code = str(data.get("errorCode") or data.get("ResponseCode") or "REJECTED")
+        message = REQUEST_ERRORS.get(code) or data.get("errorMessage") or data.get("ResponseDescription") or "M-Pesa refused the request."
+        raise ProviderError(code, message, _redact(data))
 
     def query(self, payment, config) -> StatusResult:
         data = client.stk_query(config, payment.provider_request_id)

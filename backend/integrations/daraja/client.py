@@ -1,7 +1,8 @@
 """
 Safaricom Daraja (M-Pesa) client: OAuth, Lipa na M-Pesa Online (STK Push), STK Push query,
 C2B URL registration and Transaction Status. Credentials come from the merchant's own
-configuration (MerchantProviderConfig); nothing is global.
+configuration (MerchantProviderConfig), or in Daraja sandbox mode from the environment's sandbox
+app credentials (see credentials.py). Secrets are never logged.
 
 Reference: Safaricom Daraja API documentation (developer.safaricom.co.ke).
 B2C and B2B are out of scope for Welipa Business.
@@ -19,7 +20,10 @@ from django.core.cache import cache
 from common.crypto import hash_secret
 from integrations.base.adapters import ProviderError, ProviderUnreachable
 
+from .credentials import credentials
+
 log = logging.getLogger("welipa.daraja")
+INVALID_TOKEN = "404.001.03"
 EAT = ZoneInfo("Africa/Nairobi")
 
 
@@ -42,9 +46,15 @@ def _require(config, *fields):
         raise ProviderError("NOT_CONFIGURED", f"M-Pesa is not fully set up for this business ({', '.join(missing)} missing).")
 
 
+def _token_key(config) -> str:
+    # Keyed hash of the consumer key: the cache never holds the credential itself.
+    return "daraja:token:" + hash_secret(f"{config.mode}:{config.consumer_key}")[:32]
+
+
 def access_token(config) -> str:
+    config = credentials(config)
     _require(config, "consumer_key", "consumer_secret")
-    key = "daraja:token:" + hash_secret(f"{config.mode}:{config.consumer_key}")[:32]
+    key = _token_key(config)
     cached = cache.get(key)
     if cached:
         return cached
@@ -71,7 +81,8 @@ def access_token(config) -> str:
     return tok
 
 
-def _post(config, path: str, payload: dict) -> dict:
+def _post(config, path: str, payload: dict, *, _retried: bool = False) -> dict:
+    config = credentials(config)
     tok = access_token(config)
     try:
         r = requests.post(
@@ -87,14 +98,18 @@ def _post(config, path: str, payload: dict) -> dict:
         data = {}
     if r.status_code >= 500 and not data.get("errorCode"):
         raise ProviderUnreachable(f"Daraja {r.status_code}")
-    if r.status_code == 401:
-        cache.delete_pattern("daraja:token:*") if hasattr(cache, "delete_pattern") else None
+    # Daraja reports a bad token as HTTP 401 or as errorCode 404.001.03 ("Invalid Access Token").
+    if (r.status_code == 401 or data.get("errorCode") == INVALID_TOKEN) and not _retried:
+        # Token expired or revoked early: drop it, fetch a new one and retry once.
+        cache.delete(_token_key(config))
+        return _post(config, path, payload, _retried=True)
     return {"_status": r.status_code, **data}
 
 
 def stk_push(
     config, *, amount: int, phone_msisdn: str, callback_url: str, account_reference: str, description: str, ts: str | None = None
 ) -> dict:
+    config = credentials(config)
     _require(config, "shortcode", "passkey")
     ts = ts or timestamp()
     till = config.shortcode_type == "TILL"
@@ -115,6 +130,7 @@ def stk_push(
 
 
 def stk_query(config, checkout_request_id: str, ts: str | None = None) -> dict:
+    config = credentials(config)
     _require(config, "shortcode", "passkey")
     ts = ts or timestamp()
     payload = {
@@ -127,6 +143,7 @@ def stk_query(config, checkout_request_id: str, ts: str | None = None) -> dict:
 
 
 def c2b_register(config, confirmation_url: str, validation_url: str) -> dict:
+    config = credentials(config)
     _require(config, "shortcode")
     payload = {
         "ShortCode": config.shortcode,
@@ -139,6 +156,7 @@ def c2b_register(config, confirmation_url: str, validation_url: str) -> dict:
 
 
 def transaction_status(config, *, transaction_id: str, result_url: str, timeout_url: str) -> dict:
+    config = credentials(config)
     _require(config, "shortcode", "initiator_name", "security_credential")
     payload = {
         "Initiator": config.initiator_name,

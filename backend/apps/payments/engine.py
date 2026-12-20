@@ -247,7 +247,12 @@ def _first_resolvable(merchant, method, branch):
 
 
 def callback_url(p: Payment, raw_token: str) -> str:
-    return f"{settings.PUBLIC_BASE_URL.rstrip('/')}/api/v1/callbacks/mpesa/stk/{p.id}/{raw_token}"
+    """Where Safaricom posts the STK result: <base>/<payment id>/<per-payment secret>.
+
+    Daraja refuses callback URLs containing words such as "mpesa" or "safaricom", so the default path is
+    /api/v1/payments/daraja/callback/. DARAJA_CALLBACK_URL overrides the base (public HTTPS)."""
+    base = settings.DARAJA_CALLBACK_URL or f"{settings.PUBLIC_BASE_URL.rstrip('/')}/api/v1/payments/daraja/callback"
+    return f"{base.rstrip('/')}/{p.id}/{raw_token}"
 
 
 def _start_mobile_money(p: Payment, adapter, phone: str):
@@ -562,7 +567,7 @@ def refresh(p: Payment) -> Payment:
     Development/sandbox only: lets simulated providers 'call back' and simulated refunds finish
     while the app polls, without a worker. Real providers are handled by callbacks and tasks.
     """
-    if not (p.sandbox and settings.SANDBOX_PROVIDERS_ENABLED):
+    if not (p.sandbox and (settings.SANDBOX_PROVIDERS_ENABLED or settings.PAYMENT_MODE == "daraja_sandbox")):
         return p
     now = timezone.now()
     if p.method in ("MOBILE_MONEY", "PAYMENT_LINK") and p.status in (S.AWAITING_AUTHORIZATION, S.PENDING) and p.provider_config is None:

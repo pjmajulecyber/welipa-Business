@@ -176,6 +176,29 @@ DARAJA_BASE_URLS = {
     "sandbox": "https://sandbox.safaricom.co.ke",
     "production": "https://api.safaricom.co.ke",
 }
+# ---- Payment mode --------------------------------------------------------------------------
+# "mock": simulated providers (development). "daraja_sandbox": M-Pesa goes to Safaricom's Daraja
+# sandbox with the sandbox credentials below; nothing is simulated for M-Pesa. Production payments
+# are never enabled through this switch (see validate below and prod.py).
+PAYMENT_MODE = env("PAYMENT_MODE", "mock").strip().lower()
+if PAYMENT_MODE not in {"mock", "daraja_sandbox"}:
+    raise ImproperlyConfigured("PAYMENT_MODE must be 'mock' or 'daraja_sandbox'")
+DARAJA_ENVIRONMENT = env("DARAJA_ENVIRONMENT", "sandbox").strip().lower()
+if DARAJA_ENVIRONMENT != "sandbox":
+    raise ImproperlyConfigured("Only DARAJA_ENVIRONMENT=sandbox is supported: production M-Pesa is not enabled")
+if env("DARAJA_BASE_URL"):
+    if urlparse(env("DARAJA_BASE_URL")).hostname != "sandbox.safaricom.co.ke":
+        raise ImproperlyConfigured("DARAJA_BASE_URL must be Safaricom's sandbox (https://sandbox.safaricom.co.ke)")
+    DARAJA_BASE_URLS["sandbox"] = env("DARAJA_BASE_URL").rstrip("/")
+# Safaricom's sandbox app credentials (secrets: .env locally, secret manager elsewhere; never logged).
+DARAJA_SANDBOX = {
+    "consumer_key": env("DARAJA_CONSUMER_KEY"),
+    "consumer_secret": env("DARAJA_CONSUMER_SECRET"),
+    "shortcode": env("DARAJA_SHORTCODE"),
+    "passkey": env("DARAJA_PASSKEY"),
+}
+# Public HTTPS base Safaricom calls back to; the payment id and a per-payment secret are appended.
+DARAJA_CALLBACK_URL = env("DARAJA_CALLBACK_URL")
 # Optional allow-list of source IPs for provider callbacks (comma separated). Empty = not enforced.
 DARAJA_CALLBACK_ALLOWED_IPS = [ip.strip() for ip in env("DARAJA_CALLBACK_ALLOWED_IPS", "").split(",") if ip.strip()]
 PROVIDER_HTTP_TIMEOUT = float(env("PROVIDER_HTTP_TIMEOUT_SECONDS", "15"))
