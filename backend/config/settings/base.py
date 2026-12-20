@@ -191,11 +191,12 @@ if env("DARAJA_BASE_URL"):
         raise ImproperlyConfigured("DARAJA_BASE_URL must be Safaricom's sandbox (https://sandbox.safaricom.co.ke)")
     DARAJA_BASE_URLS["sandbox"] = env("DARAJA_BASE_URL").rstrip("/")
 # Safaricom's sandbox app credentials (secrets: .env locally, secret manager elsewhere; never logged).
+# DARAJA_* is the project's naming; MPESA_* (Safaricom's common naming) is accepted as a fallback.
 DARAJA_SANDBOX = {
-    "consumer_key": env("DARAJA_CONSUMER_KEY"),
-    "consumer_secret": env("DARAJA_CONSUMER_SECRET"),
-    "shortcode": env("DARAJA_SHORTCODE"),
-    "passkey": env("DARAJA_PASSKEY"),
+    "consumer_key": env("DARAJA_CONSUMER_KEY") or env("MPESA_CONSUMER_KEY"),
+    "consumer_secret": env("DARAJA_CONSUMER_SECRET") or env("MPESA_CONSUMER_SECRET"),
+    "shortcode": env("DARAJA_SHORTCODE") or env("MPESA_SHORTCODE"),
+    "passkey": env("DARAJA_PASSKEY") or env("MPESA_PASSKEY"),
 }
 # Public HTTPS base Safaricom calls back to; the payment id and a per-payment secret are appended.
 DARAJA_CALLBACK_URL = env("DARAJA_CALLBACK_URL")

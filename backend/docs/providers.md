@@ -40,6 +40,14 @@ integration cannot be marked live.
   "mpesa"/"safaricom"; the earlier `/callbacks/mpesa/stk/...` route still works).
 - The Daraja app must be subscribed to **M-Pesa Express Sandbox**. Without it, OAuth succeeds but STK Push
   and STK Query answer `404.001.03 Invalid Access Token` (seen on 2026-12-20; other products accepted the same token).
+  Resolved the same day with a new app that has the product: STK Push accepted (`ResponseCode 0`), and the
+  status query for the test MSISDN `254708374149` returned `1037 DS timeout user cannot be reached`.
+- `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE` and `MPESA_PASSKEY` are accepted when
+  the `DARAJA_*` name is not set. The token cache key is a keyed hash of the consumer key, so new
+  credentials never reuse an old token.
+- Safaricom's own answers are kept as `ProviderEvent` rows (`STK_PUSH_RESPONSE`, `STATUS_QUERY_RESPONSE`,
+  `STK_CALLBACK`) with the original `errorCode`/`ResultCode` and description. Password, phone and PartyA
+  are removed. Cashiers see the plain-language reason; support sees the raw code.
 
 ## Daraja specifics
 

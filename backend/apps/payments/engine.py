@@ -62,6 +62,26 @@ def _set(p: Payment, status: str, source: str, note: str | None, **fields):
     _event(p, source, note)
 
 
+def _record_response(p: Payment, kind: str, raw: dict, outcome: str):
+    """Keep the provider's own answer (codes and messages, already redacted) for support and audit.
+
+    Callbacks are stored on arrival; this covers WELIPA's outbound calls (STK Push, status query),
+    whose original errorCode / ResultCode would otherwise be lost once translated for the cashier.
+    """
+    if not raw:
+        return
+    ProviderEvent.objects.create(
+        provider=p.provider,
+        kind=kind,
+        dedupe_key=f"{kind.lower()}:{p.id}:{token(8)}",
+        payment=p,
+        payload=raw,
+        authentic=True,
+        processed_at=timezone.now(),
+        outcome=outcome[:200],
+    )
+
+
 def _lock(p: Payment) -> Payment:
     return (
         Payment.objects.select_for_update(of=("self",))
@@ -264,6 +284,7 @@ def _start_mobile_money(p: Payment, adapter, phone: str):
     except ProviderError as e:
         with transaction.atomic():
             p = _lock(p)
+            _record_response(p, "STK_PUSH_RESPONSE", e.raw, f"refused:{e.code}")
             _set(
                 p,
                 S.FAILED,
@@ -292,6 +313,7 @@ def _start_mobile_money(p: Payment, adapter, phone: str):
         p = _lock(p)
         p.provider_request_id = res.provider_request_id
         p.merchant_request_id = res.merchant_request_id
+        _record_response(p, "STK_PUSH_RESPONSE", res.raw, "accepted")
         _set(p, S.PENDING, "WELIPA", f"Payment request sent to {p.provider.label}")
         _set(
             p,
@@ -548,10 +570,11 @@ def requery(p: Payment, *, actor=None, force=False) -> Payment:
     except ProviderUnreachable:
         res = StatusResult("UNKNOWN")
     except (ProviderError, IntegrationPending) as e:
-        log.warning("Status query failed for %s: %s", p.reference, e)
-        res = StatusResult("UNKNOWN")
+        log.warning("Status query failed for %s: %s", p.reference, getattr(e, "code", type(e).__name__))
+        res = StatusResult("UNKNOWN", raw=getattr(e, "raw", None) or {})
     with transaction.atomic():
         p = _lock(p)
+        _record_response(p, "STATUS_QUERY_RESPONSE", res.raw, res.state)
         if p.status not in Payment.UNRESOLVED:
             return p
         return _apply_status(

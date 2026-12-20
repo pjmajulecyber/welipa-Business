@@ -192,7 +192,7 @@ def test_duplicate_callback_counted_once(biz, daraja):
         assert provider_post(path, body).status_code == 200
         assert provider_post(path, body).status_code == 200
         assert provider_post(path, body).status_code == 200
-    ev = ProviderEvent.objects.get(payment_id=p["id"])
+    ev = ProviderEvent.objects.get(payment_id=p["id"], kind="STK_CALLBACK")
     assert ev.duplicates == 2
     from apps.ledger.models import Journal
     from apps.sales.models import Receipt
@@ -223,7 +223,7 @@ def test_invalid_callback_token_rejected_and_nothing_changes(biz, daraja):
         # Right token, wrong CheckoutRequestID: ignored.
         provider_post(mp.callback_path(), stk_callback("ws_CO_OTHER", 0))
     assert biz.owner.get(f"/payments/{p['id']}").json()["status"] == "AWAITING_CONFIRMATION"
-    assert not ProviderEvent.objects.filter(payment_id=p["id"]).exists()
+    assert not ProviderEvent.objects.filter(payment_id=p["id"], kind="STK_CALLBACK").exists()
 
 
 def test_callback_amount_mismatch_goes_to_reconciliation(biz, daraja):

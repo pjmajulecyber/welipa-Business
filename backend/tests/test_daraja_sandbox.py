@@ -12,7 +12,7 @@ import responses
 from django.core.cache import cache
 from django.test import override_settings
 
-from apps.payments.models import Payment
+from apps.payments.models import Payment, ProviderEvent
 from apps.providers.models import MerchantProviderConfig
 
 from .conftest import Api
@@ -177,3 +177,37 @@ def test_stk_refused_for_token_is_failed_with_clear_reason_and_token_renewed_onc
         assert len([c for c in rsps.calls if "stkpush" in c.request.url]) == 2
     assert p["status"] == "FAILED" and p["failureCode"] == "404.001.03" and "No prompt was sent" in p["failureReason"]
     assert p["verification"]["verified"] is False and p["receiptId"] is None
+    ev = ProviderEvent.objects.get(payment_id=p["id"], kind="STK_PUSH_RESPONSE")
+    # Safaricom's own code and message are kept for support, beside the cashier-facing wording.
+    assert ev.payload["errorCode"] == "404.001.03" and ev.payload["errorMessage"] == "Invalid Access Token"
+    assert ev.outcome == "refused:404.001.03"
+
+
+@MODE
+@pytest.mark.parametrize(
+    "code, desc, failure",
+    [
+        ("1", "The balance is insufficient for the transaction.", "INSUFFICIENT_FUNDS"),
+        ("1032", "Request cancelled by user", "CUSTOMER_CANCELLED"),
+        ("1037", "DS timeout user cannot be reached", "CUSTOMER_UNREACHABLE"),
+    ],
+)
+def test_status_query_result_is_kept_with_safaricom_codes(biz, code, desc, failure):
+    with responses.RequestsMock() as rsps:
+        daraja(rsps)
+        p = biz.mm_payment().json()
+        rsps.add(
+            responses.POST,
+            f"{BASE}/mpesa/stkpushquery/v1/query",
+            json={"ResponseCode": "0", "ResultCode": code, "ResultDesc": desc, "CheckoutRequestID": "ws_CO_ENV_1"},
+        )
+        r = biz.owner.post(f"/payments/{p['id']}/requery", {})
+        assert r.status_code == 200, r.json()
+    got = biz.owner.get(f"/payments/{p['id']}").json()
+    assert got["status"] == "FAILED" and got["failureCode"] == failure
+    assert got["verification"]["verified"] is False and got["receiptId"] is None
+    accepted = ProviderEvent.objects.get(payment_id=p["id"], kind="STK_PUSH_RESPONSE")
+    assert accepted.outcome == "accepted" and accepted.payload["CheckoutRequestID"] == "ws_CO_ENV_1"
+    assert "Password" not in accepted.payload and "PhoneNumber" not in accepted.payload
+    q = ProviderEvent.objects.get(payment_id=p["id"], kind="STATUS_QUERY_RESPONSE")
+    assert q.payload["ResultCode"] == code and q.payload["ResultDesc"] == desc and q.outcome == "FAILED"
