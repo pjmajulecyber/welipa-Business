@@ -11,9 +11,12 @@ with Tanzania prepared but switched off.
 | Dynamic QR per payment and a printable counter QR | Dashboard: today, week, month, by method, by branch | Reports by branch, cashier, method, provider (CSV/PDF) |
 | Payment links shared on WhatsApp/SMS | Notifications (sent only after verification) | Branches, team roles, devices, KYB verification |
 
-> **Status: frontend with a simulated backend.** Nothing here moves real money. Every payment
-> method runs against a mock Payment Engine (`src/api/mock`) and is labelled *Demo data* in the UI.
-> The API contract the real backend must implement is in `src/api/client.ts` and `src/api/schemas/`.
+> **Status: app + backend, no live money yet.** The app runs against a mock Payment Engine
+> (`src/api/mock`, default) or the Django backend in [`backend/`](backend/README.md)
+> (`EXPO_PUBLIC_API_MODE=http`). The backend is built and tested against simulated providers and a
+> mocked Safaricom sandbox; live payments need merchant Daraja credentials, Lipa SoftPOS access and an
+> SMS gateway, and production refuses to run them until those exist. See
+> [backend/docs/engineering-report.md](backend/docs/engineering-report.md).
 
 ## Why this repository started from the consumer app
 
@@ -105,9 +108,9 @@ The backend must enforce this on every request; the app only hides what a role c
 Amounts are decimal strings; errors use the codes in `src/api/schemas/common.ts`
 (e.g. `KYB_REQUIRED`, `METHOD_UNAVAILABLE`, `DEVICE_NOT_ELIGIBLE`, `REFUND_EXCEEDS_AMOUNT`, `FORBIDDEN`).
 
-Suggested backend modules: `merchants` (KYB, branches), `staff` (roles, devices, activity),
-`payments` (engine, provider adapters, callback verification, idempotency), `links`, `qr`,
-`ledger` (fees, settlements), `reconciliation` (imports, matching, exceptions), `notifications`, `reports`.
+The backend implementing this contract is in [`backend/`](backend/README.md) (Django modular monolith:
+merchants, team, providers, payments, sales, ledger, settlements, reconciliation, disputes, risk,
+notifications, reports, audit, administration). Endpoint index: [backend/docs/api.md](backend/docs/api.md).
 
 ## Open questions
 

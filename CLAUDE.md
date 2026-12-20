@@ -1,11 +1,14 @@
-# Welipa Business — merchant app (frontend only)
+# Welipa Business — merchant app and backend
 
 Expo + React Native + TypeScript (strict). The merchant side of Welipa: businesses accept
 mobile money (M-Pesa, Airtel Money, T-Kash), Tap to Pay cards (via a certified SoftPOS SDK),
 QR and payment links, then track transactions, settlements and reconciliation across branches
 and staff. Kenya pilot first (KES, Africa/Nairobi, +254); Tanzania is prepared but off.
-**No backend lives here.** `src/api/mock` simulates the Payment Engine and enforces the same rules
-the real backend must.
+The app runs against `src/api/mock` (default) or the real backend in `backend/` (Django; see
+`backend/README.md` and its own rules there). The mock simulates the Payment Engine and enforces the same
+rules the backend does; keep the two in step. `src/api/__tests__/backendContract.test.ts` checks the backend
+against the app's schemas (`WELIPA_BACKEND_URL=http://127.0.0.1:8000 npx jest backendContract`).
+Business only: never add consumer, wallet or personal-finance features to either side.
 
 Built on the consumer app's foundation (`pjmajulecyber/welipa`): same tokens, components, API
 pattern, auth/passcode flow and safety rules. Keep the two visually and structurally aligned.

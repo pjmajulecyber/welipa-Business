@@ -2,11 +2,11 @@ import { ApiError } from '../errors';
 import { API_BASE_PATH, type Transport } from '../transport';
 
 /**
- * Real HTTP transport. Ready to point at the backend once it exists:
+ * Real HTTP transport for the backend in backend/:
  * set EXPO_PUBLIC_API_MODE=http and EXPO_PUBLIC_API_URL=https://api.example.com.
  *
- * Open items before production: multipart upload for /kyc/documents (currently JSON with a
- * local URI), certificate pinning, and request signing if the backend requires it.
+ * Open items before production: KYB documents are sent as JSON with a local URI (the backend also
+ * accepts multipart uploads, which the app should switch to), and certificate pinning.
  */
 export function createHttpTransport(baseUrl: string, timeoutMs = 20_000): Transport {
   const root = baseUrl.replace(/\/$/, '') + API_BASE_PATH;

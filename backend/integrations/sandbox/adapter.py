@@ -107,8 +107,9 @@ class SandboxSoftPos(CardSoftPosAdapter):
         return f"sps_demo_{refs.code(16)}"
 
     def verify_result(self, payment, token, config) -> StatusResult:
+        # "demo-sdk.<SCHEME>.<last4>[.<per-tap nonce>]": the app's demo SDK adds a nonce so each tap is unique.
         parts = token.split(".")
-        if len(parts) != 3 or parts[0] != "demo-sdk":
+        if len(parts) not in (3, 4) or parts[0] != "demo-sdk":
             raise ProviderError("INVALID_RESULT", "The card result could not be verified.")
         scheme = parts[1] if parts[1] in ("VISA", "MASTERCARD") else "OTHER"
         last4 = parts[2] if parts[2].isdigit() and len(parts[2]) == 4 else ""

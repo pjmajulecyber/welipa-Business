@@ -15,7 +15,9 @@ export function createDemoSdk(opts: { delayMs?: number } = {}): SoftPosSdk & { n
       await new Promise((r) => setTimeout(r, opts.delayMs ?? 2600));
       const c = sdk.nextCard;
       sdk.nextCard = c.scheme === 'VISA' ? { scheme: 'MASTERCARD', last4: '5100' } : { scheme: 'VISA', last4: '4242' };
-      return { kind: 'card_read' as const, sdkResultToken: `demo-sdk.${c.scheme}.${c.last4}` };
+      // Like a real SDK result, every tap yields a distinct token (the backend refuses a replayed one).
+      const nonce = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+      return { kind: 'card_read' as const, sdkResultToken: `demo-sdk.${c.scheme}.${c.last4}.${nonce}` };
     },
   };
   return sdk;

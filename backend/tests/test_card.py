@@ -140,3 +140,12 @@ def test_lipa_adapter_never_pretends():
     ):
         with pytest.raises(IntegrationPending):
             call()
+
+
+def test_same_demo_card_twice_with_per_tap_tokens(biz):
+    activate_tap_to_pay(biz)
+    a = card(biz).json()
+    b = card(biz).json()
+    ra = biz.owner.post(f"/payments/{a['id']}/softpos-result", {"sdkResultToken": "demo-sdk.VISA.4242.tap1"}).json()
+    rb = biz.owner.post(f"/payments/{b['id']}/softpos-result", {"sdkResultToken": "demo-sdk.VISA.4242.tap2"}).json()
+    assert ra["status"] == rb["status"] == "SUCCESSFUL" and rb["customer"]["cardLast4"] == "4242"

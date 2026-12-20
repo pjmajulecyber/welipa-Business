@@ -145,6 +145,8 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": "/api/v1",
+    # Views are plain APIViews; field-level contracts live in the app's Zod schemas (see docs/api.md).
+    "DISABLE_ERRORS_AND_WARNINGS": True,
 }
 
 # ---- Tokens -------------------------------------------------------------------------------

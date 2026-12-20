@@ -106,3 +106,15 @@ def test_notification_settings_security_always_on(biz):
     r = biz.owner.patch("/me/notification-settings", {"paymentSuccess": False, "security": False})
     assert r.status_code == 200
     assert r.json()["paymentSuccess"] is False and r.json()["security"] is True
+
+
+def test_configured_throttle_rates_parse():
+    from django.conf import settings
+
+    from common.throttling import SimpleRateThrottle
+
+    t = SimpleRateThrottle.__new__(SimpleRateThrottle)
+    for rate in settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].values():
+        n, secs = t.parse_rate(rate)
+        assert n > 0 and secs > 0
+    assert t.parse_rate("5/10min") == (5, 600)

@@ -262,26 +262,54 @@ def test_provider_sandbox_credentials_refused_in_production(biz):
     assert biz.mm_payment().status_code == 409
 
 
-def test_prod_settings_fail_closed():
+def _boot_prod(**overrides) -> tuple[int, str]:
     import os
     import subprocess
     import sys
 
-    env = {
-        **os.environ,
-        "DJANGO_SETTINGS_MODULE": "config.settings.prod",
-        "DJANGO_SECRET_KEY": "x" * 60,
-        "FIELD_ENCRYPTION_KEYS": "",
-        "DATABASE_URL": "postgres://u@localhost/x",
-    }
-    out = subprocess.run(
-        [sys.executable, "-c", "import django; django.setup()"],
-        env=env,
-        capture_output=True,
-        text=True,
-        cwd=os.path.dirname(os.path.dirname(__file__)),
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("DJANGO_", "WELIPA_", "OTP_", "PUBLIC_", "SANDBOX_"))}
+    env.update(
+        {
+            "DJANGO_SETTINGS_MODULE": "config.settings.prod",
+            "WELIPA_ENV": "production",
+            "DJANGO_SECRET_KEY": "s" * 60,
+            "JWT_SIGNING_KEY": "j" * 60,
+            "FIELD_ENCRYPTION_KEY": "ZGV2LW9ubHktZmllbGQta2V5LWRvLW5vdC11c2UhISE=",
+            "DATABASE_URL": "postgres://u@localhost/x",
+            "OTP_DELIVERY": "sms",
+            "PUBLIC_BASE_URL": "https://api.welipa.example",
+            "SANDBOX_PROVIDERS_ENABLED": "true",
+        }
     )
-    assert out.returncode != 0
+    env.update(overrides)
+    env = {k: v for k, v in env.items() if v is not None}
+    code = "import django; django.setup(); from django.conf import settings; print('SANDBOX', settings.SANDBOX_PROVIDERS_ENABLED, settings.DEV_AUTO_APPROVE_KYB_SECONDS)"
+    out = subprocess.run(
+        [sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd=os.path.dirname(os.path.dirname(__file__))
+    )
+    return out.returncode, out.stdout + out.stderr
+
+
+def test_prod_settings_boot_with_sandbox_forced_off():
+    code, out = _boot_prod()
+    assert code == 0, out
+    assert "SANDBOX False 0" in out  # simulation can never run in production, even if requested
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"OTP_DELIVERY": "fixed"},
+        {"PUBLIC_BASE_URL": "http://api.welipa.example"},
+        {"JWT_SIGNING_KEY": None},
+        {"FIELD_ENCRYPTION_KEY": None},
+        {"DJANGO_SECRET_KEY": None},
+        {"WELIPA_ENV": "development"},
+    ],
+)
+def test_prod_settings_fail_closed(override):
+    code, out = _boot_prod(**override)
+    assert code != 0, out
 
 
 # ------------------------------------------------------------ hygiene
